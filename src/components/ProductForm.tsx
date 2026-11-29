@@ -56,7 +56,7 @@ export function ProductForm({ initial, settings, onSave, onClose }: { initial: P
     >
       {p.origin === 'sheet' && (
         <p className="notice" style={{ marginTop: 0 }}>
-          Sac importé de Google Sheets : nom, prix et dates viennent de la feuille et sont remis à jour à chaque synchro. Le statut et la vente faits ici sont conservés tant que la feuille n'indique pas de prix de vente.
+          Sac importé de Google Sheets : nom, prix d'achat et dates viennent de la feuille. Le statut et la vente modifiés ici sont conservés, sauf si tu changes ensuite le Statut, le Prix ou la Date de vente de ce sac dans la feuille.
         </p>
       )}
       <div className="form-grid">

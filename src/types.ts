@@ -37,6 +37,8 @@ export interface Product {
   createdAt: string
   /** 'sheet' = importé depuis Google Sheets (la feuille fait foi) */
   origin?: 'sheet'
+  /** empreinte des colonnes Statut / Prix de vente / Date de vente à la dernière synchro */
+  sheetSig?: string
 }
 
 export interface Expense {

@@ -38,8 +38,9 @@ export function SettingsPage({ data, sheet, onSettings, onReplace }: { data: App
     <div className="card mb">
       <h2 style={{ display: 'flex', gap: 8, alignItems: 'center' }}><FileSpreadsheet size={18} /> Synchronisation Google Sheets</h2>
       <p className="sub">
-        Les sacs de ta feuille sont importés automatiquement à chaque ouverture de l'app. Prix de vente rempli (ou statut « Vendu ») → vendu ;
-        sinon → en cours d'achat. La feuille fait foi : modifie les prix et dates dans Google Sheets, puis synchronise.
+        Les sacs de ta feuille sont importés à chaque ouverture de l'app. Colonne Statut : « Vendu », « En vente », « Réservé »,
+        « Reçu » / « En stock », « Retourné » sont repris tels quels ; sinon prix de vente rempli → vendu, vide → en cours d'achat.
+        Un statut changé dans l'app est conservé tant que tu ne modifies pas le statut, le prix ou la date de vente de ce sac dans la feuille.
       </p>
       <div className="toolbar">
         <input className="input" style={{ flex: 1, minWidth: 220 }} placeholder="https://docs.google.com/spreadsheets/d/…" value={url} onChange={(e) => setUrl(e.target.value)} />

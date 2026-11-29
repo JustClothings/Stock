@@ -66,17 +66,21 @@ const BRANDS: [RegExp, string][] = [
 ]
 const brandOf = (name: string) => BRANDS.find(([re]) => re.test(norm(name)))?.[1] ?? ''
 
-const isExplicitStatus = (raw: string) => /vendu|retour|reserv|en vente|en ligne|en stock|^recu$/.test(norm(raw))
-
-function statusFrom(raw: string, hasSalePrice: boolean, hasSaleDate: boolean): Status {
+/** Statut écrit dans la feuille, s'il est reconnu (sinon null). */
+function explicitStatus(raw: string): Status | null {
   const s = norm(raw)
+  if (!s) return null
   if (s.includes('vendu')) return 'vendu'
   if (s.includes('retour')) return 'retourne'
   if (s.includes('reserv')) return 'reserve'
   if (s.includes('en vente') || s.includes('en ligne')) return 'en_vente'
-  if (hasSalePrice || hasSaleDate) return 'vendu'
-  if (s === 'recu' || s.includes('en stock')) return 'stock'
-  return 'achat'
+  if (/^(non|pas)\b/.test(s) || s.includes('commande') || s.includes('en cours') || s.includes('attente')) return null
+  if (s.includes('recu') || s.includes('en stock')) return 'stock'
+  return null
+}
+
+function statusFrom(raw: string, hasSalePrice: boolean, hasSaleDate: boolean): Status {
+  return explicitStatus(raw) ?? (hasSalePrice || hasSaleDate ? 'vendu' : 'achat')
 }
 
 type Col = 'name' | 'photo' | 'buyDate' | 'buyPrice' | 'fees' | 'saleDate' | 'salePrice' | 'status' | 'platform'
@@ -133,14 +137,14 @@ export function rowsToProducts(rows: string[][], existing: Product[]): SyncResul
     seen.set(base, n)
     const id = 'gs-' + hash(base + '#' + n)
     const prev = byId.get(id)
-    // la feuille ne dit rien de précis (pas de prix/date de vente, statut « Non reçu »…) :
-    // on garde ce qui a été fait dans l'app (ex. sac marqué vendu depuis l'iPhone)
-    const explicit = sale.value > 0 || !!saleDateRaw || isExplicitStatus(get(r, 'status'))
-    const keepApp = !explicit && prev !== undefined && prev.status !== 'achat'
+    // La feuille ne change le statut que si ses colonnes Statut / Prix de vente / Date de vente
+    // ont changé depuis la dernière synchro ; sinon on garde ce qui a été modifié dans l'app.
+    const sheetSig = [norm(get(r, 'status')), sale.value, saleDateRaw].join('|')
+    const keepApp = prev !== undefined && (prev.sheetSig === undefined || prev.sheetSig === sheetSig)
     const status: Status = keepApp ? prev.status : sheetStatus
     const saleDate = keepApp ? prev.saleDate : status === 'vendu' ? saleDateRaw || purchaseDate : ''
     if (status === 'vendu' && !keepApp && !saleDateRaw) notes.push("pas de date de vente : date d'achat utilisée")
-    if (keepApp) notes.push("statut mis à jour dans l'app")
+    if (keepApp && prev.status !== sheetStatus) notes.push("statut modifié dans l'app")
 
 
     products.push({
@@ -155,7 +159,7 @@ export function rowsToProducts(rows: string[][], existing: Product[]): SyncResul
       purchasePrice: buy.value, purchaseFees: fees.value, purchaseDate, status,
       salePrice: keepApp ? prev.salePrice : status === 'vendu' ? sale.value : 0, saleDate,
       listPrice: sale.value || prev?.listPrice || 0,
-      notes: notes.join(' · '), origin: 'sheet',
+      notes: notes.join(' · '), origin: 'sheet', sheetSig,
     })
   })
 
