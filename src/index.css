@@ -219,3 +219,10 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
   .mobile-nav button { flex-direction: column; gap: 2px; font-size: 0.7rem; padding: 6px; }
   .hide-sm { display: none; }
 }
+
+.spin { animation: spin 0.9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.btn:disabled { opacity: 0.6; cursor: default; }
+.notice-bad { border-color: var(--bad); color: var(--bad); }
+.notice { background: var(--surface-2); border-radius: 10px; padding: 10px 12px; font-size: 0.85rem; color: var(--text-2); }
+.warn-list { margin: 8px 0 0; padding-left: 18px; font-size: 0.82rem; color: var(--text-2); }

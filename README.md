@@ -27,6 +27,11 @@ suivre chaque article de l'achat à la vente, calculer marges et ROI, et repére
 **Réglages** : plateformes et commissions (Vinted, Leboncoin, eBay, Vestiaire Collective, Depop…), catégories,
 seuil de stock dormant, objectif mensuel, sauvegarde/restauration JSON, données de démo.
 
+**Synchronisation Google Sheets** (Réglages) : colle le lien d'une feuille partagée en lecture
+(« Tous les utilisateurs disposant du lien »). Les lignes sont importées à chaque ouverture de l'app ou via « Synchroniser » :
+prix de vente rempli (ou statut « Vendu ») → vendu, sinon → en cours d'achat. Colonnes reconnues : Référence / Modèle, Photo,
+Date d'Achat, Prix d'Achat, Frais, Date de Vente, Prix de Vente, Statut. La feuille fait foi pour ces champs.
+
 Mode clair / sombre, interface responsive avec barre de navigation mobile, fonctionne hors-ligne (PWA).
 
 ## Données

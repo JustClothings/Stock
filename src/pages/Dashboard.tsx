@@ -22,7 +22,7 @@ export function Dashboard({ data, onOpen }: { data: AppData; onOpen: (p: Product
     [products, settings.dormantDays],
   )
   const statusCounts = useMemo(() => {
-    const order: Status[] = ['stock', 'en_vente', 'reserve', 'vendu', 'retourne']
+    const order: Status[] = ['achat', 'stock', 'en_vente', 'reserve', 'vendu', 'retourne']
     return order.map((st) => ({ status: st, name: STATUS_LABELS[st], count: products.filter((p) => p.status === st).length }))
   }, [products])
 
@@ -121,7 +121,7 @@ export function Dashboard({ data, onOpen }: { data: AppData; onOpen: (p: Product
                   <div className="grow">
                     <div><b>{p.name}</b> <span className="muted">· {p.brand}</span></div>
                     <div className="muted" style={{ fontSize: '0.8rem' }}>
-                      {money(cost(p))} → {money(p.salePrice)} · {p.salePlatform} · {fmtDate(p.saleDate)}
+                      {[`${money(cost(p))} → ${money(p.salePrice)}`, p.salePlatform, fmtDate(p.saleDate)].filter(Boolean).join(' · ')}
                     </div>
                   </div>
                   <b className="pos">+{money(profit(p))}</b>

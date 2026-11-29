@@ -14,4 +14,7 @@ export const DEFAULT_SETTINGS: Settings = {
   expenseCategories: ['Emballage', 'Transport', 'Abonnement', 'Boost / Pub', 'Matériel', 'Autre'],
   dormantDays: 45,
   monthlyProfitGoal: 500,
+  sheetUrl: '',
+  lastSync: '',
+  lastSyncSummary: '',
 }

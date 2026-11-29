@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { LayoutDashboard, Moon, Package, Plus, Receipt, Settings as Cog, Sun, Wallet } from 'lucide-react'
+import { LayoutDashboard, Moon, Package, Plus, Receipt, RefreshCw, Settings as Cog, Sun, Wallet } from 'lucide-react'
 import { useStore } from './lib/store'
+import { useSheetSync } from './lib/useSheetSync'
 import type { Product } from './types'
 import { Dashboard } from './pages/Dashboard'
 import { Inventory } from './pages/Inventory'
@@ -26,6 +27,7 @@ const readHash = (): Page => {
 export default function App() {
   const store = useStore()
   const { data } = store
+  const sheet = useSheetSync(store)
   const [page, setPage] = useState<Page>(readHash)
   const [editing, setEditing] = useState<Product | null>(null)
   const [selling, setSelling] = useState<Product | null>(null)
@@ -64,11 +66,22 @@ export default function App() {
             <h1>{current.title}</h1>
             <p>{current.desc}</p>
           </div>
-          {page !== 'stock' && (
-            <button className="btn primary" onClick={() => setEditing(newProduct(nextSku))}><Plus size={16} /> Nouvel achat</button>
-          )}
+          <div className="toolbar" style={{ margin: 0 }}>
+            {data.settings.sheetUrl && (
+              <button className="btn" onClick={() => sheet.sync()} disabled={sheet.syncing} title={sheet.error || data.settings.lastSyncSummary}>
+                <RefreshCw size={16} className={sheet.syncing ? 'spin' : ''} />
+                <span className="hide-sm">{sheet.syncing ? 'Synchro…' : 'Synchroniser'}</span>
+              </button>
+            )}
+            {page !== 'stock' && (
+              <button className="btn primary" onClick={() => setEditing(newProduct(nextSku))}><Plus size={16} /> Nouvel achat</button>
+            )}
+          </div>
         </div>
 
+        {sheet.error && (
+          <div className="card mb notice-bad" role="alert">Synchronisation Google Sheets impossible : {sheet.error}</div>
+        )}
         {page === 'dashboard' && <Dashboard data={data} onOpen={setEditing} />}
         {page === 'stock' && (
           <Inventory
@@ -82,7 +95,7 @@ export default function App() {
         )}
         {page === 'ventes' && <Sales data={data} onEdit={setEditing} />}
         {page === 'depenses' && <Expenses data={data} onSave={store.upsertExpense} onDelete={store.deleteExpense} />}
-        {page === 'reglages' && <SettingsPage data={data} onSettings={store.updateSettings} onReplace={store.replaceAll} />}
+        {page === 'reglages' && <SettingsPage data={data} sheet={sheet} onSettings={store.updateSettings} onReplace={store.replaceAll} />}
       </main>
 
       <nav className="mobile-nav">

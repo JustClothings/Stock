@@ -1,6 +1,7 @@
-export type Status = 'stock' | 'en_vente' | 'reserve' | 'vendu' | 'retourne'
+export type Status = 'achat' | 'stock' | 'en_vente' | 'reserve' | 'vendu' | 'retourne'
 
 export const STATUS_LABELS: Record<Status, string> = {
+  achat: "En cours d'achat",
   stock: 'En stock',
   en_vente: 'En vente',
   reserve: 'Réservé',
@@ -34,6 +35,8 @@ export interface Product {
   platformFees: number
   notes: string
   createdAt: string
+  /** 'sheet' = importé depuis Google Sheets (la feuille fait foi) */
+  origin?: 'sheet'
 }
 
 export interface Expense {
@@ -57,6 +60,9 @@ export interface Settings {
   dormantDays: number
   monthlyProfitGoal: number
   shopName: string
+  sheetUrl: string
+  lastSync: string
+  lastSyncSummary: string
 }
 
 export interface AppData {

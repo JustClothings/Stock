@@ -3,6 +3,7 @@ import { useEffect, type ReactNode } from 'react'
 import { STATUS_LABELS, type Status } from '../types'
 
 export const STATUS_COLORS: Record<Status, string> = {
+  achat: 'var(--s3)',
   stock: 'var(--s7)',
   en_vente: 'var(--s1)',
   reserve: 'var(--s4)',

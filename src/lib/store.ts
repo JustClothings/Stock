@@ -44,8 +44,16 @@ export function useStore() {
   }, [])
   const updateSettings = useCallback((s: Settings) => setData((d) => ({ ...d, settings: s })), [])
   const replaceAll = useCallback((next: AppData) => setData(next), [])
+  /** Remplace tous les articles issus de Google Sheets par la version à jour de la feuille. */
+  const applySheet = useCallback((fresh: Product[], summary: string) => {
+    setData((d) => ({
+      ...d,
+      products: [...fresh, ...d.products.filter((p) => p.origin !== 'sheet')],
+      settings: { ...d.settings, lastSync: new Date().toISOString(), lastSyncSummary: summary },
+    }))
+  }, [])
 
-  return { data, upsertProduct, deleteProduct, upsertExpense, deleteExpense, updateSettings, replaceAll }
+  return { data, upsertProduct, deleteProduct, upsertExpense, deleteExpense, updateSettings, replaceAll, applySheet }
 }
 
 export type Store = ReturnType<typeof useStore>

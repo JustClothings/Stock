@@ -54,6 +54,11 @@ export function ProductForm({ initial, settings, onSave, onClose }: { initial: P
         </>
       }
     >
+      {p.origin === 'sheet' && (
+        <p className="notice" style={{ marginTop: 0 }}>
+          Sac importé de Google Sheets : nom, prix, dates et statut sont écrasés à chaque synchronisation. Modifie-les dans la feuille.
+        </p>
+      )}
       <div className="form-grid">
         <div className="section-title">Article</div>
         <Field label="Nom de l'article *" className="two">

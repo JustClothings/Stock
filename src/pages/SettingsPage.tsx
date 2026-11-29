@@ -1,14 +1,18 @@
 import { useRef, useState } from 'react'
-import { Database, Download, Plus, Trash2, Upload } from 'lucide-react'
+import { Database, Download, FileSpreadsheet, Plus, RefreshCw, Trash2, Upload } from 'lucide-react'
 import type { AppData, Settings } from '../types'
 import { demoData } from '../lib/demo'
 import { DEFAULT_SETTINGS } from '../lib/defaults'
 import { download, isAppData, productsToCsv } from '../lib/io'
 import { Field } from '../components/ui'
+import type { SheetSync } from '../lib/useSheetSync'
+import { parseSheetUrl } from '../lib/sheets'
 
-export function SettingsPage({ data, onSettings, onReplace }: { data: AppData; onSettings: (s: Settings) => void; onReplace: (d: AppData) => void }) {
+export function SettingsPage({ data, sheet, onSettings, onReplace }: { data: AppData; sheet: SheetSync; onSettings: (s: Settings) => void; onReplace: (d: AppData) => void }) {
   const s = data.settings
   const [newCat, setNewCat] = useState('')
+  const [url, setUrl] = useState(data.settings.sheetUrl)
+  const sheetCount = data.products.filter((p) => p.origin === 'sheet').length
   const fileRef = useRef<HTMLInputElement>(null)
   const set = <K extends keyof Settings>(k: K, v: Settings[K]) => onSettings({ ...s, [k]: v })
   const stamp = new Date().toISOString().slice(0, 10)
@@ -24,7 +28,43 @@ export function SettingsPage({ data, onSettings, onReplace }: { data: AppData; o
     }
   }
 
+  const connect = async () => {
+    if (!parseSheetUrl(url)) return alert('Colle le lien complet de ta feuille Google Sheets.')
+    if (await sheet.sync(url)) onSettings({ ...data.settings, sheetUrl: url })
+  }
+
   return (
+    <>
+    <div className="card mb">
+      <h2 style={{ display: 'flex', gap: 8, alignItems: 'center' }}><FileSpreadsheet size={18} /> Synchronisation Google Sheets</h2>
+      <p className="sub">
+        Les sacs de ta feuille sont importés automatiquement à chaque ouverture de l'app. Prix de vente rempli (ou statut « Vendu ») → vendu ;
+        sinon → en cours d'achat. La feuille fait foi : modifie les prix et dates dans Google Sheets, puis synchronise.
+      </p>
+      <div className="toolbar">
+        <input className="input" style={{ flex: 1, minWidth: 220 }} placeholder="https://docs.google.com/spreadsheets/d/…" value={url} onChange={(e) => setUrl(e.target.value)} />
+        <button className="btn primary" onClick={connect} disabled={sheet.syncing}>
+          <RefreshCw size={16} className={sheet.syncing ? 'spin' : ''} /> {data.settings.sheetUrl ? 'Synchroniser' : 'Connecter'}
+        </button>
+        {data.settings.sheetUrl && (
+          <button className="btn danger" onClick={() => {
+            if (!confirm('Déconnecter la feuille ? Les sacs importés seront retirés de l\'app (la feuille n\'est pas modifiée).')) return
+            onReplace({ ...data, products: data.products.filter((p) => p.origin !== 'sheet'), settings: { ...data.settings, sheetUrl: '', lastSync: '', lastSyncSummary: '' } })
+            setUrl('')
+          }}>Déconnecter</button>
+        )}
+      </div>
+      {sheet.error && <p className="neg" style={{ fontSize: '0.9rem' }}>{sheet.error}</p>}
+      {data.settings.lastSync && (
+        <div className="notice">
+          Dernière synchro : {new Date(data.settings.lastSync).toLocaleString('fr-FR')} — {sheetCount} sacs ({data.settings.lastSyncSummary})
+          {sheet.warnings.length > 0 && (
+            <ul className="warn-list">{sheet.warnings.map((w) => <li key={w}>{w}</li>)}</ul>
+          )}
+        </div>
+      )}
+      <p className="sub" style={{ marginTop: 10, marginBottom: 0 }}>La feuille doit être partagée en « Tous les utilisateurs disposant du lien » (lecture seule suffit).</p>
+    </div>
     <div className="grid cols-2e">
       <div className="card">
         <h2>Général</h2>
@@ -86,5 +126,6 @@ export function SettingsPage({ data, onSettings, onReplace }: { data: AppData; o
         <p className="sub" style={{ marginTop: 12 }}>Vérifie les taux auprès de chaque plateforme : ils changent régulièrement. Côté vendeur, Vinted et Leboncoin sont généralement sans commission (frais payés par l'acheteur).</p>
       </div>
     </div>
+    </>
   )
 }

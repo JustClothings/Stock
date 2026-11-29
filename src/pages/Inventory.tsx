@@ -131,8 +131,12 @@ export function Inventory({ data, onNew, onEdit, onSell, onSave, onDelete }: {
                       <td className="hide-sm muted">{sold ? p.salePlatform : p.listedPlatforms.join(', ') || '—'}</td>
                       <td className="muted" style={{ whiteSpace: 'nowrap' }}>{fmtDate(p.purchaseDate)}<br /><small>{p.purchaseSource}</small></td>
                       <td className="num">{money(cost(p))}</td>
-                      <td className="num">{money(sold ? p.salePrice : p.listPrice)}</td>
-                      <td className={`num ${pr >= 0 ? 'pos' : 'neg'}`}>{sold ? '' : '≈ '}{money(pr)}</td>
+                      <td className="num">{sold || p.listPrice ? money(sold ? p.salePrice : p.listPrice) : <span className="muted">—</span>}</td>
+                      {!sold && !p.listPrice ? (
+                        <td className="num muted" title="Pas encore de prix de vente prévu">—</td>
+                      ) : (
+                        <td className={`num ${pr >= 0 ? 'pos' : 'neg'}`}>{sold ? '' : '≈ '}{money(pr)}</td>
+                      )}
                       <td className="num">
                         {sold ? <span className="muted">—</span> : <span style={{ color: age >= settings.dormantDays ? 'var(--bad)' : undefined }}>{age} j</span>}
                       </td>
