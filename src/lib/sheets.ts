@@ -66,6 +66,8 @@ const BRANDS: [RegExp, string][] = [
 ]
 const brandOf = (name: string) => BRANDS.find(([re]) => re.test(norm(name)))?.[1] ?? ''
 
+const isExplicitStatus = (raw: string) => /vendu|retour|reserv|en vente|en ligne|en stock|^recu$/.test(norm(raw))
+
 function statusFrom(raw: string, hasSalePrice: boolean, hasSaleDate: boolean): Status {
   const s = norm(raw)
   if (s.includes('vendu')) return 'vendu'
@@ -119,21 +121,27 @@ export function rowsToProducts(rows: string[][], existing: Product[]): SyncResul
     const sale = parseMoney(get(r, 'salePrice'))
     const purchaseDate = parseDate(get(r, 'buyDate'))
     const saleDateRaw = parseDate(get(r, 'saleDate'))
-    const status = statusFrom(get(r, 'status'), sale.value > 0, !!saleDateRaw)
+    const sheetStatus = statusFrom(get(r, 'status'), sale.value > 0, !!saleDateRaw)
 
     const notes: string[] = [`Google Sheets, ligne ${line}`]
     if (!buy.ok) notes.push(`prix d'achat saisi « ${get(r, 'buyPrice')} » → ${buy.value} €`)
     if (!purchaseDate) { notes.push("date d'achat manquante"); warnings.push(`Ligne ${line} (${name}) : date d'achat manquante ou illisible`) }
     if (!buy.ok) warnings.push(`Ligne ${line} (${name}) : prix d'achat « ${get(r, 'buyPrice')} » compté ${buy.value} €`)
-    const saleDate = status === 'vendu' ? saleDateRaw || purchaseDate : ''
-    if (status === 'vendu' && !saleDateRaw) notes.push("pas de date de vente : date d'achat utilisée")
-
     // identifiant stable : nom + date + prix (+ n° d'occurrence si doublon exact)
     const base = `${norm(name)}|${purchaseDate}|${buy.value}`
     const n = (seen.get(base) ?? 0) + 1
     seen.set(base, n)
     const id = 'gs-' + hash(base + '#' + n)
     const prev = byId.get(id)
+    // la feuille ne dit rien de précis (pas de prix/date de vente, statut « Non reçu »…) :
+    // on garde ce qui a été fait dans l'app (ex. sac marqué vendu depuis l'iPhone)
+    const explicit = sale.value > 0 || !!saleDateRaw || isExplicitStatus(get(r, 'status'))
+    const keepApp = !explicit && prev !== undefined && prev.status !== 'achat'
+    const status: Status = keepApp ? prev.status : sheetStatus
+    const saleDate = keepApp ? prev.saleDate : status === 'vendu' ? saleDateRaw || purchaseDate : ''
+    if (status === 'vendu' && !keepApp && !saleDateRaw) notes.push("pas de date de vente : date d'achat utilisée")
+    if (keepApp) notes.push("statut mis à jour dans l'app")
+
 
     products.push({
       // champs propres à l'app conservés (plateforme, frais de port…)
@@ -145,7 +153,7 @@ export function rowsToProducts(rows: string[][], existing: Product[]): SyncResul
       // champs dont la feuille fait foi
       name, photo: /^https?:\/\//.test(get(r, 'photo')) ? get(r, 'photo') : prev?.photo ?? '',
       purchasePrice: buy.value, purchaseFees: fees.value, purchaseDate, status,
-      salePrice: status === 'vendu' ? sale.value : 0, saleDate,
+      salePrice: keepApp ? prev.salePrice : status === 'vendu' ? sale.value : 0, saleDate,
       listPrice: sale.value || prev?.listPrice || 0,
       notes: notes.join(' · '), origin: 'sheet',
     })

@@ -34,7 +34,7 @@ export function Expenses({ data, onSave, onDelete }: { data: AppData; onSave: (e
               {cats.map((c) => <option key={c}>{c}</option>)}
             </select>
           </Field>
-          <Field label="Montant (€)"><input className="input" type="number" step="0.01" min="0" value={draft.amount || ''} onChange={(e) => setDraft({ ...draft, amount: Number(e.target.value) })} onKeyDown={(e) => e.key === 'Enter' && add()} /></Field>
+          <Field label="Montant (€)"><input className="input" type="number" inputMode="decimal" step="0.01" min="0" value={draft.amount || ''} onChange={(e) => setDraft({ ...draft, amount: Number(e.target.value) })} onKeyDown={(e) => e.key === 'Enter' && add()} /></Field>
           <button className="btn primary" onClick={add} style={{ justifyContent: 'center' }}><Plus size={16} /> Ajouter</button>
         </div>
       </div>
@@ -44,7 +44,22 @@ export function Expenses({ data, onSave, onDelete }: { data: AppData; onSave: (e
           <h2>Historique</h2>
           <p className="sub">{sorted.length} dépenses · total {money(total)}</p>
           {sorted.length ? (
-            <div className="table-wrap">
+            <>
+            <div className="m-list">
+              {sorted.map((e) => (
+                <div className="m-item" key={e.id}>
+                  <div className="m-main">
+                    <div className="m-txt">
+                      <div className="n">{e.label}</div>
+                      <div className="m"><span>{fmtDate(e.date)} · {e.category}</span></div>
+                    </div>
+                    <div className="m-num"><div>{money(e.amount)}</div></div>
+                  </div>
+                  <button className="m-sell muted" aria-label={`Supprimer ${e.label}`} onClick={() => confirm(`Supprimer « ${e.label} » ?`) && onDelete(e.id)}><Trash2 size={17} /></button>
+                </div>
+              ))}
+            </div>
+            <div className="table-wrap desk">
               <table>
                 <thead><tr><th>Date</th><th>Libellé</th><th>Catégorie</th><th className="num">Montant</th><th /></tr></thead>
                 <tbody>
@@ -60,6 +75,7 @@ export function Expenses({ data, onSave, onDelete }: { data: AppData; onSave: (e
                 </tbody>
               </table>
             </div>
+            </>
           ) : (
             <Empty icon={<Wallet size={32} />}>Aucune dépense enregistrée.</Empty>
           )}

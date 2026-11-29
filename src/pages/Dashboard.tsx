@@ -5,12 +5,13 @@ import type { AppData, Product } from '../types'
 import { STATUS_LABELS, type Status } from '../types'
 import { ageDays, cost, groupBy, isUnsold, monthly, PERIOD_LABELS, periodStart, profit, summarize, type Period } from '../lib/calc'
 import { fmtDate, money, money0, monthLabel, percent, shortMoney } from '../lib/format'
-import { ChartTip, Empty, Kpi, Seg, STATUS_COLORS, StatusBadge } from '../components/ui'
+import { ChartTip, Empty, Kpi, Seg, STATUS_COLORS, StatusBadge, useIsMobile } from '../components/ui'
 
 const AXIS = { stroke: 'var(--axis)', tick: { fill: 'var(--text-2)', fontSize: 12 }, tickLine: false }
 
 export function Dashboard({ data, onOpen }: { data: AppData; onOpen: (p: Product) => void }) {
   const [period, setPeriod] = useState<Period>('365')
+  const mobile = useIsMobile()
   const { products, expenses, settings } = data
   const s = useMemo(() => summarize(products, expenses, period), [products, expenses, period])
   const months = useMemo(() => monthly(products, expenses, period === '30' ? 3 : period === '90' ? 6 : 12), [products, expenses, period])
@@ -46,7 +47,7 @@ export function Dashboard({ data, onOpen }: { data: AppData; onOpen: (p: Product
     <>
       <div className="toolbar">
         <Seg value={period} onChange={setPeriod} options={Object.entries(PERIOD_LABELS) as [Period, string][]} />
-        <span className="muted" style={{ fontSize: '0.85rem' }}>
+        <span className="muted hide-sm" style={{ fontSize: '0.85rem' }}>
           Depuis le {period === 'all' ? 'début' : fmtDate(periodStart(period))}
         </span>
       </div>
@@ -77,11 +78,11 @@ export function Dashboard({ data, onOpen }: { data: AppData; onOpen: (p: Product
             <span><i style={{ background: 'var(--s1)' }} />Chiffre d'affaires</span>
             <span><i style={{ background: 'var(--s2)' }} />Bénéfice net</span>
           </div>
-          <ResponsiveContainer width="100%" height={280}>
-            <BarChart data={months} barGap={2} margin={{ left: -8, right: 4, top: 8 }}>
+          <ResponsiveContainer width="100%" height={mobile ? 220 : 280}>
+            <BarChart data={months} barGap={2} margin={{ left: mobile ? -16 : -8, right: 4, top: 8 }}>
               <CartesianGrid vertical={false} stroke="var(--grid)" />
-              <XAxis dataKey="key" tickFormatter={monthLabel} {...AXIS} />
-              <YAxis tickFormatter={shortMoney} {...AXIS} axisLine={false} width={64} />
+              <XAxis dataKey="key" tickFormatter={monthLabel} {...AXIS} interval="preserveStartEnd" minTickGap={8} />
+              <YAxis tickFormatter={shortMoney} {...AXIS} axisLine={false} width={mobile ? 52 : 64} />
               <Tooltip cursor={{ fill: 'var(--surface-2)' }} content={<ChartTip fmt={money} labelFmt={monthLabel} />} />
               <Bar dataKey="revenue" name="Chiffre d'affaires" fill="var(--s1)" radius={[4, 4, 0, 0]} maxBarSize={28} />
               <Bar dataKey="profit" name="Bénéfice net" fill="var(--s2)" radius={[4, 4, 0, 0]} maxBarSize={28} />
@@ -92,7 +93,7 @@ export function Dashboard({ data, onOpen }: { data: AppData; onOpen: (p: Product
         <div className="card">
           <h2>Répartition du stock</h2>
           <p className="sub">Nombre d'articles par statut (tous)</p>
-          <ResponsiveContainer width="100%" height={280}>
+          <ResponsiveContainer width="100%" height={mobile ? 220 : 280}>
             <BarChart data={statusCounts} layout="vertical" margin={{ left: 0, right: 30 }}>
               <XAxis type="number" hide />
               <YAxis type="category" dataKey="name" width={80} {...AXIS} axisLine={false} />

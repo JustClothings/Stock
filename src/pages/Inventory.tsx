@@ -69,8 +69,9 @@ export function Inventory({ data, onNew, onEdit, onSell, onSave, onDelete }: {
       <div className="toolbar">
         <div className="search">
           <Search size={16} />
-          <input className="input" placeholder="Rechercher (nom, marque, SKU…)" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input className="input" placeholder="Rechercher un article…" type="search" enterKeyHint="search" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
+        <div className="filters">
         <select className="input" value={status} onChange={(e) => setStatus(e.target.value as Filter)} aria-label="Statut">
           <option value="actifs">Invendus</option>
           <option value="tous">Tous les statuts</option>
@@ -84,11 +85,12 @@ export function Inventory({ data, onNew, onEdit, onSell, onSave, onDelete }: {
           <option value="">Toutes plateformes</option>
           {settings.platforms.map((p) => <option key={p.name}>{p.name}</option>)}
         </select>
-        <div style={{ flex: 1 }} />
-        <button className="btn" onClick={() => download(`stock-${new Date().toISOString().slice(0, 10)}.csv`, productsToCsv(rows), 'text/csv;charset=utf-8')}>
+        </div>
+        <div style={{ flex: 1 }} className="hide-sm" />
+        <button className="btn hide-sm" onClick={() => download(`stock-${new Date().toISOString().slice(0, 10)}.csv`, productsToCsv(rows), 'text/csv;charset=utf-8')}>
           <Download size={16} /> <span className="hide-sm">Export CSV</span>
         </button>
-        <button className="btn primary" onClick={onNew}><Plus size={16} /> Ajouter</button>
+        <button className="btn primary hide-sm" onClick={onNew}><Plus size={16} /> Ajouter</button>
       </div>
 
       <div className="card">
@@ -96,7 +98,40 @@ export function Inventory({ data, onNew, onEdit, onSell, onSave, onDelete }: {
           {rows.length} article{rows.length > 1 ? 's' : ''} · coût total {money(totals.cost)} · valeur affichée (invendus) {money(totals.list)}
         </p>
         {rows.length ? (
-          <div className="table-wrap">
+          <>
+          <div className="m-list">
+            {rows.map((p) => {
+              const sold = p.status === 'vendu'
+              const pr = sold ? profit(p) : expectedProfit(p, settings.platforms)
+              const age = ageDays(p)
+              const showProfit = sold || p.listPrice > 0
+              return (
+                <div className="m-item" key={p.id}>
+                  <button className="m-main" onClick={() => onEdit(p)}>
+                    {p.photo ? <img className="thumb" src={p.photo} alt="" loading="lazy" /> : <div className="thumb"><ImageOff size={16} /></div>}
+                    <div className="m-txt">
+                      <div className="n">{p.name}</div>
+                      <div className="m">
+                        <StatusBadge status={p.status} />
+                        <span>{sold ? fmtDate(p.saleDate) : `${age} j`}</span>
+                      </div>
+                    </div>
+                    <div className="m-num">
+                      <div>{money(sold ? p.salePrice : cost(p))}</div>
+                      {showProfit && <div className={pr >= 0 ? 'pos' : 'neg'}>{sold ? '' : '≈ '}{pr >= 0 ? '+' : ''}{money(pr)}</div>}
+                      {!showProfit && <div className="muted">coût</div>}
+                    </div>
+                  </button>
+                  {!sold && (
+                    <button className="m-sell" onClick={() => onSell(p)} aria-label={`Marquer ${p.name} vendu`}>
+                      <Check size={18} />
+                    </button>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+          <div className="table-wrap desk">
             <table>
               <thead>
                 <tr>
@@ -154,6 +189,7 @@ export function Inventory({ data, onNew, onEdit, onSell, onSave, onDelete }: {
               </tbody>
             </table>
           </div>
+          </>
         ) : (
           <Empty icon={<Search size={32} />}>Aucun article ne correspond.</Empty>
         )}

@@ -70,8 +70,8 @@ export function SettingsPage({ data, sheet, onSettings, onReplace }: { data: App
         <h2>Général</h2>
         <div className="form-grid" style={{ gridTemplateColumns: '1fr 1fr', marginTop: 12 }}>
           <Field label="Nom de la boutique" className="full"><input className="input" value={s.shopName} onChange={(e) => set('shopName', e.target.value)} /></Field>
-          <Field label="Objectif bénéfice mensuel (€)"><input className="input" type="number" min="0" value={s.monthlyProfitGoal} onChange={(e) => set('monthlyProfitGoal', Number(e.target.value))} /></Field>
-          <Field label="Stock dormant après (jours)"><input className="input" type="number" min="1" value={s.dormantDays} onChange={(e) => set('dormantDays', Number(e.target.value) || 1)} /></Field>
+          <Field label="Objectif bénéfice mensuel (€)"><input className="input" type="number" inputMode="numeric" min="0" value={s.monthlyProfitGoal} onChange={(e) => set('monthlyProfitGoal', Number(e.target.value))} /></Field>
+          <Field label="Stock dormant après (jours)"><input className="input" type="number" inputMode="numeric" min="1" value={s.dormantDays} onChange={(e) => set('dormantDays', Number(e.target.value) || 1)} /></Field>
         </div>
 
         <h2 style={{ marginTop: 24 }}>Catégories</h2>
@@ -114,8 +114,8 @@ export function SettingsPage({ data, sheet, onSettings, onReplace }: { data: App
               {s.platforms.map((p, i) => (
                 <tr key={i}>
                   <td><input className="input" style={{ width: '100%' }} value={p.name} onChange={(e) => set('platforms', s.platforms.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} /></td>
-                  <td className="num"><input className="input" style={{ width: 80 }} type="number" step="0.1" value={p.feePercent} onChange={(e) => set('platforms', s.platforms.map((x, j) => (j === i ? { ...x, feePercent: Number(e.target.value) } : x)))} /></td>
-                  <td className="num"><input className="input" style={{ width: 80 }} type="number" step="0.01" value={p.feeFixed} onChange={(e) => set('platforms', s.platforms.map((x, j) => (j === i ? { ...x, feeFixed: Number(e.target.value) } : x)))} /></td>
+                  <td className="num"><input className="input" style={{ width: 80 }} type="number" inputMode="decimal" step="0.1" value={p.feePercent} onChange={(e) => set('platforms', s.platforms.map((x, j) => (j === i ? { ...x, feePercent: Number(e.target.value) } : x)))} /></td>
+                  <td className="num"><input className="input" style={{ width: 80 }} type="number" inputMode="decimal" step="0.01" value={p.feeFixed} onChange={(e) => set('platforms', s.platforms.map((x, j) => (j === i ? { ...x, feeFixed: Number(e.target.value) } : x)))} /></td>
                   <td><button className="icon-btn" aria-label="Supprimer" onClick={() => set('platforms', s.platforms.filter((_, j) => j !== i))}><Trash2 size={16} /></button></td>
                 </tr>
               ))}

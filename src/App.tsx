@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { LayoutDashboard, Moon, Package, Plus, Receipt, RefreshCw, Settings as Cog, Sun, Wallet } from 'lucide-react'
 import { useStore } from './lib/store'
 import { useSheetSync } from './lib/useSheetSync'
@@ -28,6 +28,13 @@ export default function App() {
   const store = useStore()
   const { data } = store
   const sheet = useSheetSync(store)
+  const [toast, setToast] = useState<{ msg: string; key: number } | null>(null)
+  const toastTimer = useRef<number>(0)
+  const notify = useCallback((msg: string) => {
+    window.clearTimeout(toastTimer.current)
+    setToast({ msg, key: Date.now() })
+    toastTimer.current = window.setTimeout(() => setToast(null), 2600)
+  }, [])
   const [page, setPage] = useState<Page>(readHash)
   const [editing, setEditing] = useState<Product | null>(null)
   const [selling, setSelling] = useState<Product | null>(null)
@@ -42,9 +49,31 @@ export default function App() {
     if (theme) document.documentElement.dataset.theme = theme
     else delete document.documentElement.dataset.theme
     localStorage.setItem('theme', theme)
+    const dark = theme ? theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
+    document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', dark ? '#0b0b0b' : '#f6f7f9'))
   }, [theme])
 
-  const go = (p: Page) => { location.hash = `/${p}`; setPage(p); window.scrollTo(0, 0) }
+  // resynchronise quand on revient dans l'app (iPhone : l'app reste en mémoire)
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState !== 'visible' || !data.settings.sheetUrl) return
+      const last = data.settings.lastSync ? Date.parse(data.settings.lastSync) : 0
+      if (Date.now() - last > 60_000) void sheet.sync()
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
+  }, [data.settings.sheetUrl, data.settings.lastSync, sheet])
+
+  const manualSync = async () => {
+    if (await sheet.sync()) notify('Synchronisé avec Google Sheets')
+  }
+
+  const go = (p: Page) => {
+    if (p === page) return window.scrollTo({ top: 0, behavior: 'smooth' })
+    location.hash = `/${p}`
+    setPage(p)
+    window.scrollTo(0, 0)
+  }
   const isDark = theme ? theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
   const nextSku = `JC-${String(data.products.reduce((m, p) => Math.max(m, Number(p.sku.match(/^JC-(\d+)$/)?.[1] ?? 0)), 0) + 1).padStart(4, '0')}`
   const current = NAV.find((n) => n.id === page)!
@@ -66,15 +95,18 @@ export default function App() {
             <h1>{current.title}</h1>
             <p>{current.desc}</p>
           </div>
-          <div className="toolbar" style={{ margin: 0 }}>
+          <div className="head-actions">
             {data.settings.sheetUrl && (
-              <button className="btn" onClick={() => sheet.sync()} disabled={sheet.syncing} title={sheet.error || data.settings.lastSyncSummary}>
-                <RefreshCw size={16} className={sheet.syncing ? 'spin' : ''} />
+              <button className="btn icon-sm" onClick={manualSync} disabled={sheet.syncing} aria-label="Synchroniser" title={sheet.error || data.settings.lastSyncSummary}>
+                <RefreshCw size={18} className={sheet.syncing ? 'spin' : ''} />
                 <span className="hide-sm">{sheet.syncing ? 'Synchro…' : 'Synchroniser'}</span>
               </button>
             )}
+            <button className="btn icon-sm show-sm" onClick={() => setTheme(isDark ? 'light' : 'dark')} aria-label={isDark ? 'Mode clair' : 'Mode sombre'}>
+              {isDark ? <Sun size={18} /> : <Moon size={18} />}
+            </button>
             {page !== 'stock' && (
-              <button className="btn primary" onClick={() => setEditing(newProduct(nextSku))}><Plus size={16} /> Nouvel achat</button>
+              <button className="btn primary hide-sm" onClick={() => setEditing(newProduct(nextSku))}><Plus size={16} /> Nouvel achat</button>
             )}
           </div>
         </div>
@@ -82,6 +114,7 @@ export default function App() {
         {sheet.error && (
           <div className="card mb notice-bad" role="alert">Synchronisation Google Sheets impossible : {sheet.error}</div>
         )}
+        <div className="page" key={page}>
         {page === 'dashboard' && <Dashboard data={data} onOpen={setEditing} />}
         {page === 'stock' && (
           <Inventory
@@ -90,17 +123,23 @@ export default function App() {
             onEdit={setEditing}
             onSell={setSelling}
             onSave={store.upsertProduct}
-            onDelete={store.deleteProduct}
+            onDelete={(id) => { store.deleteProduct(id); notify('Article supprimé') }}
           />
         )}
         {page === 'ventes' && <Sales data={data} onEdit={setEditing} />}
         {page === 'depenses' && <Expenses data={data} onSave={store.upsertExpense} onDelete={store.deleteExpense} />}
         {page === 'reglages' && <SettingsPage data={data} sheet={sheet} onSettings={store.updateSettings} onReplace={store.replaceAll} />}
+        </div>
       </main>
+
+      {(page === 'dashboard' || page === 'stock' || page === 'ventes') && (
+        <button className="fab" aria-label="Nouvel achat" onClick={() => setEditing(newProduct(nextSku))}><Plus size={26} /></button>
+      )}
+      {toast && <div className="toast" key={toast.key} role="status">{toast.msg}</div>}
 
       <nav className="mobile-nav">
         {NAV.map(({ id, label, icon: Icon }) => (
-          <button key={id} className={`nav-btn ${page === id ? 'active' : ''}`} onClick={() => go(id)}><Icon size={20} />{label}</button>
+          <button key={id} className={`tab ${page === id ? 'active' : ''}`} onClick={() => go(id)}><Icon size={22} strokeWidth={page === id ? 2.4 : 1.8} /><span>{label}</span></button>
         ))}
       </nav>
 
@@ -110,7 +149,7 @@ export default function App() {
           initial={editing}
           settings={data.settings}
           onClose={() => setEditing(null)}
-          onSave={(p) => { store.upsertProduct(p); setEditing(null) }}
+          onSave={(p) => { const isNew = !data.products.some((x) => x.id === p.id); store.upsertProduct(p); setEditing(null); notify(isNew ? 'Article ajouté' : 'Modifications enregistrées') }}
         />
       )}
       {selling && (
@@ -118,7 +157,7 @@ export default function App() {
           product={selling}
           settings={data.settings}
           onClose={() => setSelling(null)}
-          onSave={(p) => { store.upsertProduct(p); setSelling(null) }}
+          onSave={(p) => { store.upsertProduct(p); setSelling(null); notify(`Vendu · ${p.name}`) }}
         />
       )}
     </div>

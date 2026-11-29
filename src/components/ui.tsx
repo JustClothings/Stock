@@ -1,5 +1,5 @@
 import { X } from 'lucide-react'
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { STATUS_LABELS, type Status } from '../types'
 
 export const STATUS_COLORS: Record<Status, string> = {
@@ -24,12 +24,18 @@ export function Modal({ title, onClose, children, footer }: { title: string; onC
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      document.body.style.overflow = prev
+    }
   }, [onClose])
   return (
     <div className="modal-bg" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="modal" role="dialog" aria-modal="true" aria-label={title}>
         <header>
+          <span className="grabber" aria-hidden="true" />
           <h2>{title}</h2>
           <button className="icon-btn" onClick={onClose} aria-label="Fermer">
             <X size={18} />
@@ -107,4 +113,16 @@ export function ChartTip({ active, payload, label, fmt, labelFmt }: { active?: b
       ))}
     </div>
   )
+}
+
+export function useIsMobile() {
+  const q = '(max-width: 760px)'
+  const [m, setM] = useState(() => matchMedia(q).matches)
+  useEffect(() => {
+    const mq = matchMedia(q)
+    const on = () => setM(mq.matches)
+    mq.addEventListener('change', on)
+    return () => mq.removeEventListener('change', on)
+  }, [])
+  return m
 }

@@ -31,7 +31,24 @@ export function Sales({ data, onEdit }: { data: AppData; onEdit: (p: Product) =>
       </div>
       <div className="card">
         {sold.length ? (
-          <div className="table-wrap">
+          <>
+          <div className="m-list">
+            {sold.map((p) => (
+              <div className="m-item" key={p.id}>
+                <button className="m-main" onClick={() => onEdit(p)}>
+                  <div className="m-txt">
+                    <div className="n">{p.name}</div>
+                    <div className="m"><span>{[fmtDate(p.saleDate), p.salePlatform].filter(Boolean).join(' · ')}</span></div>
+                  </div>
+                  <div className="m-num">
+                    <div>{money(p.salePrice)}</div>
+                    <div className={profit(p) >= 0 ? 'pos' : 'neg'}>{profit(p) >= 0 ? '+' : ''}{money(profit(p))}</div>
+                  </div>
+                </button>
+              </div>
+            ))}
+          </div>
+          <div className="table-wrap desk">
             <table>
               <thead>
                 <tr>
@@ -63,6 +80,7 @@ export function Sales({ data, onEdit }: { data: AppData; onEdit: (p: Product) =>
               </tbody>
             </table>
           </div>
+          </>
         ) : (
           <Empty icon={<Receipt size={32} />}>Aucune vente sur cette période.</Empty>
         )}

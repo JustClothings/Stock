@@ -56,7 +56,7 @@ export function ProductForm({ initial, settings, onSave, onClose }: { initial: P
     >
       {p.origin === 'sheet' && (
         <p className="notice" style={{ marginTop: 0 }}>
-          Sac importé de Google Sheets : nom, prix, dates et statut sont écrasés à chaque synchronisation. Modifie-les dans la feuille.
+          Sac importé de Google Sheets : nom, prix et dates viennent de la feuille et sont remis à jour à chaque synchro. Le statut et la vente faits ici sont conservés tant que la feuille n'indique pas de prix de vente.
         </p>
       )}
       <div className="form-grid">
@@ -90,10 +90,10 @@ export function ProductForm({ initial, settings, onSave, onClose }: { initial: P
 
         <div className="section-title">Achat</div>
         <Field label="Prix d'achat (€)">
-          <input className="input" type="number" step="0.01" min="0" value={p.purchasePrice || ''} onChange={(e) => set('purchasePrice', num(e.target.value))} />
+          <input className="input" type="number" inputMode="decimal" step="0.01" min="0" value={p.purchasePrice || ''} onChange={(e) => set('purchasePrice', num(e.target.value))} />
         </Field>
         <Field label="Frais d'achat (€)">
-          <input className="input" type="number" step="0.01" min="0" value={p.purchaseFees || ''} onChange={(e) => set('purchaseFees', num(e.target.value))} />
+          <input className="input" type="number" inputMode="decimal" step="0.01" min="0" value={p.purchaseFees || ''} onChange={(e) => set('purchaseFees', num(e.target.value))} />
         </Field>
         <Field label="Date d'achat">
           <input className="input" type="date" value={p.purchaseDate} onChange={(e) => set('purchaseDate', e.target.value)} />
@@ -112,7 +112,7 @@ export function ProductForm({ initial, settings, onSave, onClose }: { initial: P
           </select>
         </Field>
         <Field label="Prix affiché (€)">
-          <input className="input" type="number" step="0.01" min="0" value={p.listPrice || ''} onChange={(e) => set('listPrice', num(e.target.value))} />
+          <input className="input" type="number" inputMode="decimal" step="0.01" min="0" value={p.listPrice || ''} onChange={(e) => set('listPrice', num(e.target.value))} />
         </Field>
         <Field label="Date de mise en ligne">
           <input className="input" type="date" value={p.listedDate} onChange={(e) => set('listedDate', e.target.value)} />
@@ -132,7 +132,7 @@ export function ProductForm({ initial, settings, onSave, onClose }: { initial: P
           <>
             <div className="section-title">Vente</div>
             <Field label="Prix de vente (€)">
-              <input className="input" type="number" step="0.01" min="0" value={p.salePrice || ''} onChange={(e) => set('salePrice', num(e.target.value))} />
+              <input className="input" type="number" inputMode="decimal" step="0.01" min="0" value={p.salePrice || ''} onChange={(e) => set('salePrice', num(e.target.value))} />
             </Field>
             <Field label="Date de vente">
               <input className="input" type="date" value={p.saleDate} onChange={(e) => set('saleDate', e.target.value)} />
@@ -151,10 +151,10 @@ export function ProductForm({ initial, settings, onSave, onClose }: { initial: P
               </select>
             </Field>
             <Field label="Frais de port à ta charge (€)">
-              <input className="input" type="number" step="0.01" min="0" value={p.shippingCost || ''} onChange={(e) => set('shippingCost', num(e.target.value))} />
+              <input className="input" type="number" inputMode="decimal" step="0.01" min="0" value={p.shippingCost || ''} onChange={(e) => set('shippingCost', num(e.target.value))} />
             </Field>
             <Field label="Commission plateforme (€)">
-              <input className="input" type="number" step="0.01" min="0" value={p.platformFees || ''} onChange={(e) => set('platformFees', num(e.target.value))} />
+              <input className="input" type="number" inputMode="decimal" step="0.01" min="0" value={p.platformFees || ''} onChange={(e) => set('platformFees', num(e.target.value))} />
             </Field>
           </>
         )}
@@ -203,7 +203,7 @@ export function SellDialog({ product, settings, onSave, onClose }: { product: Pr
     >
       <div className="form-grid">
         <Field label="Prix de vente (€)">
-          <input className="input" type="number" step="0.01" autoFocus value={price || ''} onChange={(e) => { const v = num(e.target.value); setPrice(v); recompute(v, platform) }} />
+          <input className="input" type="number" inputMode="decimal" step="0.01" autoFocus value={price || ''} onChange={(e) => { const v = num(e.target.value); setPrice(v); recompute(v, platform) }} />
         </Field>
         <Field label="Date">
           <input className="input" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
@@ -214,10 +214,10 @@ export function SellDialog({ product, settings, onSave, onClose }: { product: Pr
           </select>
         </Field>
         <Field label="Frais de port (€)">
-          <input className="input" type="number" step="0.01" value={ship || ''} onChange={(e) => setShip(num(e.target.value))} />
+          <input className="input" type="number" inputMode="decimal" step="0.01" value={ship || ''} onChange={(e) => setShip(num(e.target.value))} />
         </Field>
         <Field label="Commission (€)">
-          <input className="input" type="number" step="0.01" value={fees || ''} onChange={(e) => setFees(num(e.target.value))} />
+          <input className="input" type="number" inputMode="decimal" step="0.01" value={fees || ''} onChange={(e) => setFees(num(e.target.value))} />
         </Field>
         <div className="calc-box full">
           <div>Coût<b>{money(c)}</b></div>
