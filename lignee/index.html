@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lignée bracelet sang</title>
+<meta name="description" content="Lignée : un bracelet sans cadran qui suit en continu l'oxygène du sang et vos constantes, et un kit de micro-prélèvement pour vos lignées rouge, blanche, plaquettes et coagulation.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* VOICE  occasion : marque tech grand public, franche et gaie, rigoureuse dès qu'on parle de santé
+   IDEA   l'objet Y2K : capsule chromée sur bracelet translucide, aplats pop, gros lettrage rond, fiche technique nette
+   PICTURE quatre bracelets dessinés sur un socle vert chou ; plus bas l'app avec les constantes ; sur « Le sang », les lignées en arbre
+   COLOUR vert chou #17432D dominant, citron #D7F25A support, grenat #B3122E accent (la goutte), chrome argent pour l'objet
+   TYPE   Unbounded (titres, logotype) + Inter (texte)
+   LAYOUT titre sur toute la largeur, bracelets en rangée dessous ; téléphone : titre, bracelets en défilement, bouton */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1510);--ink:light-dark(#0f1a14,#eaf2e4);--soft:light-dark(#4a5a50,#a9bbae);--kale:light-dark(#17432d,#0f2e1f);--kale2:light-dark(#1f5a3c,#164531);--lime:#d7f25a;--blood:light-dark(#b3122e,#ff5470);--panel:light-dark(#f2f6ee,#13221a);--line:light-dark(#d9e3d6,#25382c);--chrome:linear-gradient(135deg,#f4f6f8 0%,#aeb6bf 28%,#ffffff 46%,#8d96a0 70%,#e9edf1 100%)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.disp{font-family:Unbounded,Inter,sans-serif;letter-spacing:-.02em;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(34px,6vw,72px);font-weight:800}
+h2{font-size:clamp(28px,3.6vw,44px);font-weight:700}
+h3{font-size:20px;font-weight:700}
+p{margin:0 0 12px;max-width:68ch}
+a{color:inherit}
+img,svg{max-width:100%}
+button,input{font:inherit;font-size:16px}
+.band{padding-block:clamp(36px,5vw,80px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin-inline:auto}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 24px;border-radius:999px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);font-weight:700;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn:hover{transform:translateY(-1px)}
+.btn:focus-visible,a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--blood);outline-offset:3px}
+.btn.lime{background:var(--lime);border-color:var(--lime);color:#0f1a14}
+.btn.ghost{background:transparent;color:inherit;border-color:currentColor}
+.btn.full{width:100%}
+.note{font-size:13px;color:var(--soft)}
+.promo{background:var(--blood);color:#fff;text-align:center;font-size:14px;font-weight:600;padding:8px 16px}
+header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.nav{display:flex;align-items:center;gap:20px;min-height:68px;padding-inline:max(5vw,16px);max-width:1340px;margin-inline:auto}
+.logo{display:flex;align-items:center;gap:8px;text-decoration:none;font-family:Unbounded,sans-serif;font-weight:800;font-size:20px;letter-spacing:-.03em;white-space:nowrap}
+.logo svg{flex:none}
+.links{display:flex;gap:4px;margin-inline-start:auto;flex-wrap:wrap}
+.links a{text-decoration:none;font-weight:600;padding:10px 12px;border-radius:999px}
+.links a[aria-current]{background:var(--panel)}
+.cartbtn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;border:2px solid var(--ink);background:none;color:inherit;font-weight:700;cursor:pointer}
+.cartbtn b{background:var(--blood);color:#fff;border-radius:999px;min-width:22px;height:22px;display:inline-grid;place-items:center;font-size:12px;padding:0 6px}
+.burger{display:none}
+.hero{background:var(--kale);color:#f4f9ee;padding-bottom:0;overflow:hidden}
+.hero h1{color:var(--lime);max-width:18ch;font-size:clamp(34px,5vw,60px)}
+.herotop{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:32px;align-items:end}
+.herotop p{font-size:18px;color:#d4e3d6}
+.ctas{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px}
+.shelf{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(8px,2vw,28px);margin-top:clamp(28px,4vw,56px);position:relative}
+.shelf::after{content:"";position:absolute;left:-10vw;right:-10vw;bottom:0;height:28px;background:var(--kale2)}
+.shelf a{display:block;text-decoration:none;position:relative;z-index:1;padding-bottom:14px;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.shelf a:hover{transform:translateY(-10px) rotate(-2deg)}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:2px solid var(--ink);margin-top:28px}
+.figs>div{padding:24px 24px 8px 0;border-right:1px solid var(--line)}
+.figs>div+div{padding-left:24px}
+.figs>div:last-child{border-right:0}
+.big{font-family:Unbounded,sans-serif;font-weight:800;font-size:clamp(40px,5vw,64px);line-height:1;letter-spacing:-.03em;white-space:nowrap}
+.big span{font-size:.4em;color:var(--blood);margin-left:6px}
+.claim{font-weight:600;margin-top:12px}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:center}
+.panel{background:var(--panel);border-radius:20px;padding:clamp(20px,3vw,32px)}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.card{display:flex;flex-direction:column;background:var(--panel);border-radius:20px;overflow:hidden;text-decoration:none}
+.card .pic{display:grid;place-items:center;height:260px;padding:16px}
+.card .body{padding:18px 20px 20px;display:flex;flex-direction:column;gap:6px;flex:1}
+.card .row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:auto;padding-top:10px}
+.price{font-weight:700;white-space:nowrap}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+.two .panel h3{display:flex;align-items:center;gap:10px}
+.two ul{margin:12px 0 0;padding-left:20px}
+.chip{display:inline-block;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--lime);color:#0f1a14;white-space:nowrap;font-family:Inter,sans-serif;letter-spacing:0}
+.chip.r{background:var(--blood);color:#fff}
+.chip.w{background:var(--ink);color:var(--bg)}
+.phone{width:min(320px,100%);margin-inline:auto;background:#0f1a14;border-radius:44px;padding:12px;box-shadow:0 0 0 2px #2a3a30}
+.screen{background:#f6f8f3;color:#0f1a14;border-radius:34px;padding:22px 16px 18px;font-size:14px}
+.screen .tt{font-family:Unbounded,sans-serif;font-weight:700;font-size:17px;margin-bottom:12px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tile{background:#fff;border-radius:16px;padding:10px 12px}
+.tile b{display:block;font-family:Unbounded,sans-serif;font-size:22px;white-space:nowrap}
+.tile small{color:#4a5a50}
+.tile.hi{background:#d7f25a}
+.lab{margin-top:10px;background:#fff;border-radius:16px;padding:10px 12px}
+.lab div{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid #e5ece2}
+.lab div:last-child{border:0}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.steps svg{width:96px;height:96px;display:block;margin-bottom:12px}
+.warn{background:light-dark(#fff1f3,#2a1016);border:2px solid var(--blood);border-radius:20px;padding:clamp(20px,3vw,32px)}
+.warn ul{margin:0;padding-left:20px}
+.warn li{margin-bottom:8px}
+.limeband{background:var(--lime);color:#0f1a14}
+form.nl{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+input[type=email]{min-height:48px;padding:0 16px;border-radius:999px;border:2px solid currentColor;background:#fff;color:#0f1a14;flex:1 1 220px}
+footer{background:#0c1d14;color:#d4e3d6}
+footer .cols{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,1fr));gap:28px}
+footer a{display:block;text-decoration:none;padding:4px 0;color:#d4e3d6}
+footer a:hover{color:var(--lime)}
+footer h3{font-size:15px;color:#fff;margin-bottom:8px}
+.legal{border-top:1px solid #23402f;margin-top:32px;padding-top:16px;font-size:13px;color:#9db3a3}
+.page[hidden]{display:none}
+.phero{background:var(--kale);color:#f4f9ee}
+.phero h1{color:var(--lime)}
+.phero p{color:#d4e3d6;font-size:18px}
+.prod{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
+.stage{border-radius:24px;display:grid;place-items:center;min-height:520px;padding:24px;position:sticky;top:90px}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.opt{min-height:48px;padding:8px 16px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:inherit;cursor:pointer;text-align:left;font-weight:600}
+.opt[aria-pressed=true]{border-color:var(--ink);background:var(--panel)}
+.opt small{display:block;font-weight:500;color:var(--soft)}
+.sw{width:44px;height:44px;border-radius:50%;border:3px solid var(--bg);outline:2px solid var(--line);cursor:pointer;padding:0}
+.sw[aria-pressed=true]{outline:3px solid var(--ink)}
+.qty{display:inline-flex;align-items:center;border:2px solid var(--line);border-radius:999px}
+.qty button{width:44px;height:44px;border:0;background:none;color:inherit;font-size:20px;cursor:pointer}
+.qty span{min-width:28px;text-align:center;font-weight:700}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+thead th{font-size:13px;color:var(--soft);font-weight:600}
+.scroll{overflow-x:auto}
+details{border-bottom:1px solid var(--line)}
+summary{cursor:pointer;font-weight:700;padding:18px 0;list-style:none;display:flex;justify-content:space-between;gap:16px}
+summary::after{content:"+";font-family:Unbounded,sans-serif;color:var(--blood)}
+details[open] summary::after{content:"–"}
+details>div{padding-bottom:18px}
+.tree{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:20px}
+.root{grid-column:1/-1;justify-self:center;text-align:center;background:var(--kale);color:#fff;border-radius:999px;padding:12px 24px;font-weight:700;position:relative}
+.root::after{content:"";position:absolute;left:50%;top:100%;width:2px;height:16px;background:var(--soft)}
+.lane{border-radius:20px;padding:18px;border:2px solid var(--line);background:var(--bg)}
+.lane.r{border-color:var(--blood)}
+.lane h3{font-size:17px;margin-bottom:10px}
+.cell{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
+.cell svg{flex:none;width:40px;height:40px}
+.cell span{font-size:14px;color:var(--soft)}
+.cell strong{display:block;color:var(--ink);font-size:15px}
+.swatches{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.swatches div{border-radius:16px;padding:90px 14px 12px;font-size:14px;font-weight:600}
+.drawer{position:fixed;inset:0;z-index:50;display:none}
+.drawer.open{display:block}
+.drawer .shade{position:absolute;inset:0;background:rgba(0,0,0,.45)}
+.drawer aside{position:absolute;top:0;right:0;bottom:0;width:min(420px,100%);background:var(--bg);display:flex;flex-direction:column}
+.drawer .hd{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line)}
+.drawer .items{flex:1;overflow:auto;padding:8px 20px}
+.line{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.line .th{height:72px;display:grid;place-items:center;background:var(--panel);border-radius:12px;padding:6px}
+.drawer .ft{padding:16px 20px;border-top:1px solid var(--line);display:grid;gap:10px}
+.x{width:44px;height:44px;border-radius:50%;border:0;background:var(--panel);color:inherit;font-size:22px;cursor:pointer}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:999px;font-weight:600;z-index:60;display:none}
+.mt{margin-top:24px}.mt2{margin-top:48px}
+@media(max-width:900px){.herotop,.split,.prod{grid-template-columns:minmax(0,1fr)}.stage{position:static;min-height:380px}footer .cols{grid-template-columns:repeat(2,minmax(0,1fr))}.grid3,.tree{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.links{display:none;position:absolute;top:68px;left:0;right:0;background:var(--bg);flex-direction:column;padding:8px 16px 16px;border-bottom:1px solid var(--line)}.links.show{display:flex}.burger{display:inline-flex;margin-inline-start:auto}}
+@media(max-width:600px){.shelf{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:-16px;padding-inline:16px}.shelf a{flex:0 0 46%;scroll-snap-align:start}.figs,.steps,.grid3,.grid2,.two,.tree{grid-template-columns:minmax(0,1fr)}.figs>div,.figs>div+div{padding:20px 0 8px;border-right:0;border-bottom:1px solid var(--line)}footer .cols{grid-template-columns:minmax(0,1fr)}table{font-size:13px}th,td{padding:8px 4px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="promo">Essai 30 jours · Kit Lignée offert avec chaque bracelet jusqu'au 31 décembre</div>
+<header>
+  <nav class="nav" aria-label="Navigation principale">
+    <a class="logo" href="#accueil" aria-label="Lignée, accueil"><svg width="22" height="28" viewBox="0 0 22 28" aria-hidden="true"><path d="M11 1C7 8 2 13 2 18.5a9 9 0 0 0 18 0C20 13 15 8 11 1z" fill="var(--blood)"/><path d="M6.5 18.5a4.5 4.5 0 0 0 3 4.2" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" opacity=".7"/></svg>lignée</a>
+    <div class="links" id="links">
+      <a href="#boutique">Boutique</a>
+      <a href="#capteurs">Les capteurs</a>
+      <a href="#sang">Le sang</a>
+      <a href="#marque">La marque</a>
+      <a href="#faq">FAQ</a>
+    </div>
+    <button class="cartbtn burger" id="burger" aria-expanded="false" aria-controls="links">Menu</button>
+    <button class="cartbtn" id="openCart" aria-label="Ouvrir le panier">Panier <b id="count">0</b></button>
+  </nav>
+</header>
+
+<main>
+<!-- ACCUEIL -->
+<section class="page" data-page="accueil">
+  <div class="band hero">
+    <div class="wrap">
+      <div class="herotop">
+        <h1>Vos constantes au poignet. Votre sang au bout du doigt.</h1>
+        <div>
+          <p>Un bracelet sans cadran qui suit jour et nuit l'oxygène de votre sang et vos constantes. Un kit de micro-prélèvement, analysé en laboratoire, pour vos lignées rouge et blanche, vos plaquettes et votre coagulation. Tout dans la même app.</p>
+          <div class="ctas"><a class="btn lime" href="#boutique">Choisir mon bracelet</a><a class="btn ghost" href="#capteurs">Ce qu'il mesure</a></div>
+        </div>
+      </div>
+      <div class="shelf" id="shelf"></div>
+    </div>
+  </div>
+
+  <div class="band"><div class="wrap">
+    <h2>Au poignet, en continu</h2>
+    <div class="figs">
+      <div><div class="big">SpO₂<span>la nuit</span></div><p class="claim">Oxygène du sang</p><p>Saturation mesurée toutes les 5 minutes pendant le sommeil, par LED rouge et infrarouge.</p></div>
+      <div><div class="big">5<span>constantes</span></div><p class="claim">Fréquence cardiaque, variabilité, respiration, température, sommeil</p><p>Comparées chaque matin à votre propre base sur 30 jours.</p></div>
+      <div><div class="big">7 j<span>autonomie</span></div><p class="claim">Aucun écran, aucune notification</p><p>Une vibration discrète et une LED d'état. Rien qui vous distrait.</p></div>
+    </div>
+  </div></div>
+
+  <div class="band" style="background:var(--panel)"><div class="wrap">
+    <h2>Deux outils, parce que le sang ne se lit pas à travers la peau</h2>
+    <p class="mt">La lumière traverse la peau et révèle l'oxygène et le pouls. Compter les globules, doser l'hémoglobine ou mesurer la coagulation demande une goutte de sang : c'est le rôle du kit.</p>
+    <div class="two mt">
+      <div class="panel" style="background:var(--bg)"><h3>Le bracelet <span class="chip">en continu</span></h3><ul><li>Saturation en oxygène (SpO₂)</li><li>Fréquence cardiaque et variabilité (VFC)</li><li>Fréquence respiratoire</li><li>Écart de température cutanée</li><li>Sommeil et récupération</li></ul></div>
+      <div class="panel" style="background:var(--bg);outline:2px solid var(--blood)"><h3>Le kit Lignée <span class="chip r">en laboratoire</span></h3><ul><li>Lignée rouge : globules rouges, hémoglobine, hématocrite, VGM</li><li>Lignée blanche : leucocytes et leur formule</li><li>Plaquettes</li><li>Coagulation : TP et INR</li><li>Ferritine, pour les réserves en fer</li></ul></div>
+    </div>
+  </div></div>
+
+  <div class="band"><div class="wrap split">
+    <div>
+      <h2>Une app qui relie le tout</h2>
+      <p class="mt">Chaque matin, vos constantes de la nuit. Après chaque kit, votre numération comparée aux valeurs de référence et à vos résultats précédents.</p>
+      <p>Quand une valeur sort de votre normale plusieurs jours de suite ou d'un intervalle de référence, l'app vous le signale clairement et vous invite à en parler à un médecin. Elle ne pose pas de diagnostic.</p>
+      <a class="btn mt" href="#sang">Comprendre vos résultats</a>
+    </div>
+    <div>
+      <div class="phone" role="img" aria-label="Écran de l'app Lignée, données d'exemple">
+        <div class="screen">
+          <div class="tt">Cette nuit</div>
+          <div class="tiles">
+            <div class="tile hi"><small>SpO₂ moyenne</small><b>97 %</b></div>
+            <div class="tile"><small>FC au repos</small><b>56 bpm</b></div>
+            <div class="tile"><small>VFC</small><b>48 ms</b></div>
+            <div class="tile"><small>Respiration</small><b>14 /min</b></div>
+          </div>
+          <div class="lab">
+            <small style="color:#4a5a50">Dernier kit · il y a 12 jours</small>
+            <div><span>Hémoglobine</span><b>14,1 g/dL</b></div>
+            <div><span>Leucocytes</span><b>6,2 G/L</b></div>
+            <div><span>Plaquettes</span><b>238 G/L</b></div>
+            <div><span>INR</span><b>1,0</b></div>
+          </div>
+        </div>
+      </div>
+      <p class="note" style="text-align:center;margin-top:10px">Données d'exemple.</p>
+    </div>
+  </div></div>
+
+  <div class="band" style="background:var(--panel)"><div class="wrap">
+    <h2>Comment ça marche</h2>
+    <div class="steps mt">
+      <div><svg viewBox="0 0 96 96" aria-hidden="true"><ellipse cx="48" cy="48" rx="34" ry="40" fill="none" stroke="var(--lime)" stroke-width="12"/><rect x="30" y="4" width="36" height="24" rx="12" fill="#c9d0d7" stroke="var(--ink)" stroke-width="2"/><circle cx="48" cy="16" r="4" fill="var(--blood)"/></svg><h3>Portez-le</h3><p>Jour et nuit, au poignet ou au biceps. Il se recharge en 1 h 30 sans l'enlever, grâce à la batterie clipsable.</p></div>
+      <div><svg viewBox="0 0 96 96" aria-hidden="true"><rect x="22" y="30" width="52" height="56" rx="10" fill="var(--bg)" stroke="var(--ink)" stroke-width="3"/><path d="M48 8c-6 10-12 15-12 22a12 12 0 0 0 24 0c0-7-6-12-12-22z" fill="var(--blood)"/><rect x="34" y="58" width="28" height="6" rx="3" fill="var(--lime)"/></svg><h3>Piquez une fois par trimestre</h3><p>Un auto-piqueur au bout du doigt, quelques gouttes dans le tube, enveloppe retour prépayée vers le laboratoire.</p></div>
+      <div><svg viewBox="0 0 96 96" aria-hidden="true"><rect x="28" y="6" width="40" height="84" rx="10" fill="var(--ink)"/><rect x="32" y="14" width="32" height="66" rx="6" fill="var(--lime)"/><path d="M38 56l6 6 14-16" stroke="var(--ink)" stroke-width="4" fill="none" stroke-linecap="round"/></svg><h3>Lisez vos résultats</h3><p>Sous 48 à 72 h dans l'app, validés par un biologiste. Partagez-les en PDF avec votre médecin.</p></div>
+    </div>
+  </div></div>
+
+  <div class="band"><div class="wrap">
+    <div class="warn">
+      <h2 style="font-size:clamp(24px,3vw,34px)">Ce que Lignée ne fait pas</h2>
+      <ul class="mt">
+        <li><strong>Le bracelet ne diagnostique aucune maladie.</strong> C'est un produit de bien-être. Une SpO₂ mesurée au poignet est moins précise qu'un oxymètre de doigt médical (écart de l'ordre de 2 à 4 points).</li>
+        <li><strong>Essoufflement, douleur thoracique, malaise ou SpO₂ inférieure à 92 %</strong> avec des symptômes : appelez le 15 ou le 112, sans attendre l'app.</li>
+        <li><strong>Sous anticoagulant</strong>, votre INR reste suivi par votre médecin, votre laboratoire ou votre coagulomètre prescrit. Ne modifiez jamais un traitement à partir de l'app.</li>
+        <li>Un résultat de kit hors des valeurs de référence n'est pas un diagnostic : seul un médecin peut l'interpréter avec votre histoire et votre examen.</li>
+      </ul>
+    </div>
+  </div></div>
+
+  <div class="band limeband"><div class="wrap split">
+    <div><h2>Lignée+, l'abonnement</h2><p class="mt">9,90 € par mois après les 12 premiers mois offerts : l'app complète, l'historique illimité, l'export pour votre médecin et 10 % de remise sur les kits. Sans engagement.</p><a class="btn" href="#produit-citron">Commencer</a></div>
+    <div><h3>Les nouvelles couleurs avant tout le monde</h3><form class="nl" id="nl"><label class="note" for="nlmail" style="flex-basis:100%;color:#33452f">Votre e-mail</label><input id="nlmail" type="email" required placeholder="prenom@exemple.fr"><button class="btn">M'inscrire</button></form><p class="note" id="nlmsg" style="margin-top:8px;color:#33452f">Une lettre par mois au plus. Désinscription en un clic.</p></div>
+  </div></div>
+</section>
+
+<!-- BOUTIQUE -->
+<section class="page" data-page="boutique" hidden>
+  <div class="band phero"><div class="wrap"><h1>Boutique</h1><p class="mt">Quatre couleurs de bracelet, un kit trimestriel, et les accessoires. Essai 30 jours, garantie 2 ans.</p></div></div>
+  <div class="band"><div class="wrap"><div class="grid3" id="shop"></div><p class="note mt">Prix de lancement indicatifs, TVA 20 % incluse.</p></div></div>
+</section>
+
+<!-- PRODUIT -->
+<section class="page" data-page="produit" hidden>
+  <div class="band"><div class="wrap prod" id="prod"></div></div>
+</section>
+
+<!-- CAPTEURS -->
+<section class="page" data-page="capteurs" hidden>
+  <div class="band phero"><div class="wrap"><h1>Les capteurs</h1><p class="mt">Une capsule chromée de 27 g, quatre photodiodes et trois couleurs de lumière. Rien d'autre.</p></div></div>
+  <div class="band"><div class="wrap split" style="align-items:start">
+    <div>
+      <h2>Ce que mesure chaque capteur</h2>
+      <div class="scroll mt"><table>
+        <thead><tr><th>Capteur</th><th>Mesure</th><th>Fréquence</th></tr></thead>
+        <tbody id="sensors"></tbody>
+      </table></div>
+    </div>
+    <div>
+      <h2>Comment la lumière lit l'oxygène</h2>
+      <p class="mt">L'hémoglobine chargée d'oxygène absorbe davantage la lumière infrarouge (940 nm) ; l'hémoglobine sans oxygène absorbe davantage le rouge (660 nm). En comparant les deux signaux à chaque battement, le bracelet calcule la part d'hémoglobine saturée : la SpO₂.</p>
+      <p>La LED verte suit le pouls, d'où la fréquence cardiaque, sa variabilité et, par le rythme de ses ondulations, la fréquence respiratoire.</p>
+      <p>Au poignet, le signal est plus faible qu'au doigt et sensible aux mouvements : c'est pourquoi les mesures de SpO₂ se font la nuit, au repos.</p>
+    </div>
+  </div></div>
+  <div class="band" style="background:var(--panel)"><div class="wrap">
+    <h2>Fiche technique</h2>
+    <div class="scroll mt"><table><tbody id="specs"></tbody></table></div>
+  </div></div>
+</section>
+
+<!-- SANG -->
+<section class="page" data-page="sang" hidden>
+  <div class="band phero"><div class="wrap"><h1>Lire son sang</h1><p class="mt">Toutes les cellules du sang naissent d'une même cellule souche, dans la moelle osseuse. Elles se répartissent ensuite en lignées.</p></div></div>
+  <div class="band"><div class="wrap">
+    <div class="tree">
+      <div class="root">Cellule souche hématopoïétique · moelle osseuse</div>
+      <div class="lane r"><h3>Lignée rouge</h3>
+        <div class="cell"><svg viewBox="0 0 40 40" aria-hidden="true"><ellipse cx="20" cy="20" rx="17" ry="15" fill="#b3122e"/><ellipse cx="20" cy="20" rx="8" ry="6" fill="#8a0d22"/></svg><div><strong>Globules rouges</strong><span>Transportent l'oxygène grâce à l'hémoglobine. Vie : 120 jours.</span></div></div>
+        <div class="cell"><svg viewBox="0 0 40 40" aria-hidden="true"><ellipse cx="20" cy="20" rx="14" ry="12" fill="#f0566f"/><circle cx="15" cy="17" r="2" fill="#fff"/><circle cx="24" cy="23" r="2" fill="#fff"/></svg><div><strong>Réticulocytes</strong><span>Globules rouges jeunes : témoins de l'activité de la moelle.</span></div></div>
+      </div>
+      <div class="lane"><h3>Lignée blanche</h3>
+        <div class="cell"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="#e7ecf5" stroke="#9aa6c0"/><path d="M12 18c3-5 7 1 9-3s6 0 7 4-4 6-7 4-6 3-8 0z" fill="#6b4fa0"/></svg><div><strong>Neutrophiles</strong><span>Première ligne contre les bactéries.</span></div></div>
+        <div class="cell"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="15" fill="#e7ecf5" stroke="#9aa6c0"/><circle cx="20" cy="20" r="11" fill="#4f5fa8"/></svg><div><strong>Lymphocytes</strong><span>Immunité spécifique : anticorps, mémoire.</span></div></div>
+        <div class="cell"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="#e7ecf5" stroke="#9aa6c0"/><path d="M11 20a9 7 0 0 1 18-2c-3 2-6 1-6 5s-12 3-12-3z" fill="#7a6bb5"/></svg><div><strong>Monocytes, éosinophiles, basophiles</strong><span>Nettoyage, parasites, allergies.</span></div></div>
+      </div>
+      <div class="lane"><h3>Lignée plaquettaire</h3>
+        <div class="cell"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M10 22c0-6 6-10 11-8s10 1 9 7-7 9-12 7-8-1-8-6z" fill="#d7a5b5"/><circle cx="18" cy="20" r="2" fill="#8a3a55"/><circle cx="24" cy="22" r="1.6" fill="#8a3a55"/></svg><div><strong>Plaquettes</strong><span>Fragments de mégacaryocytes. Bouchent la brèche d'un vaisseau en quelques secondes.</span></div></div>
+        <div class="cell"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M4 12h32M4 20h32M4 28h32M10 6l20 28M30 6L10 34" stroke="#b3122e" stroke-width="2"/></svg><div><strong>Facteurs de coagulation</strong><span>Protéines du plasma, produites par le foie, qui tissent le caillot de fibrine.</span></div></div>
+      </div>
+    </div>
+  </div></div>
+
+  <div class="band" style="background:var(--panel)"><div class="wrap">
+    <h2>Ce que mesure le kit, et les valeurs de référence</h2>
+    <div class="scroll mt"><table>
+      <thead><tr><th>Analyse</th><th>Lignée</th><th class="n">Valeurs usuelles (adulte)</th><th>Trop bas peut évoquer</th><th>Trop haut peut évoquer</th></tr></thead>
+      <tbody id="ranges"></tbody>
+    </table></div>
+    <p class="note mt">Intervalles indicatifs : chaque laboratoire publie les siens, qui varient aussi selon l'âge, le sexe, la grossesse et l'altitude. Les pistes citées ne sont pas des diagnostics.</p>
+  </div></div>
+
+  <div class="band"><div class="wrap split" style="align-items:start">
+    <div>
+      <h2>La coagulation, en bref</h2>
+      <p class="mt">Quand un vaisseau se rompt, les plaquettes forment un premier bouchon. Puis une cascade d'une douzaine de facteurs de coagulation aboutit à la thrombine, qui transforme le fibrinogène en un filet de fibrine : le caillot.</p>
+      <p>Le <strong>TP</strong> (taux de prothrombine, normal entre 70 et 100 %) et l'<strong>INR</strong> (autour de 1 sans traitement, souvent entre 2 et 3 sous antivitamine K selon l'indication) mesurent la vitesse de cette cascade. Quatre facteurs (II, VII, IX et X) dépendent de la vitamine K.</p>
+      <p>Un manque de coagulation peut venir d'un manque de plaquettes, d'un déficit en facteurs (hémophilie, maladie du foie, carence en vitamine K) ou d'un traitement.</p>
+    </div>
+    <div>
+      <h2>Et l'oxygène ?</h2>
+      <p class="mt">Une SpO₂ normale se situe entre 95 et 100 %. Elle peut baisser la nuit en cas d'apnées du sommeil, en altitude ou lors de maladies respiratoires.</p>
+      <p>Attention : une anémie (hémoglobine basse) ne fait pas baisser la SpO₂. Le sang est bien saturé, mais il transporte moins d'oxygène. C'est précisément pourquoi Lignée associe le bracelet et le kit.</p>
+      <div class="panel mt"><h3 style="font-size:17px">Les constantes au repos</h3><div class="scroll"><table><tbody id="vitals"></tbody></table></div></div>
+    </div>
+  </div></div>
+</section>
+
+<!-- MARQUE -->
+<section class="page" data-page="marque" hidden>
+  <div class="band phero"><div class="wrap"><h1>La marque</h1><p class="mt">Un objet pop, un discours de laboratoire.</p></div></div>
+  <div class="band"><div class="wrap split" style="align-items:start">
+    <div>
+      <h2>Notre parti pris</h2>
+      <p class="mt">La plupart d'entre nous font une prise de sang tous les deux ou trois ans, et ne regardent que la dernière colonne. Lignée en fait un suivi régulier, lisible, rangé à côté des constantes de chaque nuit.</p>
+      <p>L'objet est volontairement joyeux, inspiré des années 2000 : capsule chromée, bracelet translucide, couleurs franches. Le discours, lui, s'en tient à ce que les capteurs et le laboratoire savent réellement mesurer.</p>
+    </div>
+    <div class="panel">
+      <h3>Ce que nous ne dirons jamais</h3>
+      <ul class="mt"><li>« Détecte la leucémie », « prévient les maladies du sang » : aucun objet connecté ne le peut, et ce serait une allégation médicale interdite sans certification.</li><li>« Compte vos globules au poignet » : c'est physiquement impossible à travers la peau.</li><li>« Remplace votre médecin ou votre prise de sang ».</li></ul>
+    </div>
+  </div></div>
+  <div class="band" style="background:var(--panel)"><div class="wrap">
+    <h2>Code couleur</h2>
+    <div class="swatches mt">
+      <div style="background:#17432d;color:#fff">Vert chou<br>#17432D · fonds, marque</div>
+      <div style="background:#d7f25a;color:#0f1a14">Citron<br>#D7F25A · titres, appels</div>
+      <div style="background:#b3122e;color:#fff">Grenat<br>#B3122E · la goutte, lignée rouge</div>
+      <div style="background:var(--chrome);color:#0f1a14">Chrome<br>dégradé argent · l'objet</div>
+      <div style="background:#0f1a14;color:#fff">Encre<br>#0F1A14 · texte</div>
+    </div>
+    <div class="grid3 mt">
+      <div><h3>Typographie</h3><p class="mt"><span class="disp" style="font-size:24px;font-weight:800">Unbounded</span> pour le logotype et les titres : rond, large, très an 2000. Inter pour le texte, les tableaux et l'app.</p></div>
+      <div><h3>L'objet</h3><p class="mt">Capsule en aluminium chromé, bracelet en silicone translucide teinté dans la masse, une seule LED d'état. Aucun écran.</p></div>
+      <div><h3>Ton</h3><p class="mt">Vouvoiement, phrases courtes, zéro jargon sans explication. Chaque chiffre a une source, chaque valeur de référence est rappelée.</p></div>
+    </div>
+  </div></div>
+</section>
+
+<!-- FAQ -->
+<section class="page" data-page="faq" hidden>
+  <div class="band phero"><div class="wrap"><h1>Questions fréquentes</h1></div></div>
+  <div class="band"><div class="wrap split" style="align-items:start">
+    <div id="faqlist"></div>
+    <div class="panel"><h3>Une autre question ?</h3><p class="mt">Écrivez-nous à bonjour@lignee.fr, réponse sous 48 h ouvrées.</p><p class="note">Pour toute question médicale, adressez-vous à votre médecin. En cas d'urgence : 15 ou 112.</p></div>
+  </div></div>
+</section>
+
+<!-- CGV -->
+<section class="page" data-page="cgv" hidden>
+  <div class="band phero"><div class="wrap"><h1>Livraison, retours et données</h1></div></div>
+  <div class="band"><div class="wrap grid3">
+    <div><h3>Livraison</h3><p class="mt">Colissimo suivi en 48 à 72 h, offert en France métropolitaine. Les kits voyagent en enveloppe retour prépayée, conforme au transport d'échantillons biologiques (UN3373).</p></div>
+    <div><h3>Essai et garantie</h3><p class="mt">30 jours pour essayer le bracelet et le renvoyer, remboursé. Garantie légale de conformité de 2 ans. Les kits utilisés ne sont pas repris.</p></div>
+    <div><h3>Vos données</h3><p class="mt">Données de santé hébergées en France chez un hébergeur certifié HDS, chiffrées, jamais revendues. Export et suppression en un clic, conformément au RGPD.</p></div>
+  </div>
+  <p class="wrap note mt">Conditions d'exemple, à faire valider avant la mise en ligne.</p></div>
+</section>
+</main>
+
+<footer class="band">
+  <div class="wrap">
+    <div class="cols">
+      <div><a class="logo" href="#accueil" style="color:#fff">lignée</a><p class="mt" style="font-size:14px">Bracelet sans cadran et kit sanguin, réunis dans une app.</p><p style="font-size:14px">bonjour@lignee.fr</p></div>
+      <div><h3>Boutique</h3><a href="#produit-citron">Bracelet Citron</a><a href="#produit-corail">Bracelet Corail</a><a href="#produit-menthe">Bracelet Menthe</a><a href="#produit-grenat">Bracelet Grenat</a></div>
+      <div><h3>Comprendre</h3><a href="#capteurs">Les capteurs</a><a href="#sang">Le sang</a><a href="#marque">La marque</a><a href="#faq">FAQ</a></div>
+      <div><h3>Aide</h3><a href="#cgv">Livraison et retours</a><a href="#cgv">Vos données</a><p style="font-size:14px;margin-top:8px">CB, Apple Pay, PayPal, paiement en 3 fois</p></div>
+    </div>
+    <div class="legal">Le bracelet Lignée est un produit de bien-être ; il ne diagnostique, ne traite ni ne prévient aucune maladie. Les analyses du kit sont réalisées par un laboratoire de biologie médicale accrédité. En cas d'urgence, appelez le 15 ou le 112.<br>Site de démonstration : prix, caractéristiques, partenaires et coordonnées sont des exemples. Toute fonction d'alerte médicale exigerait un marquage CE au titre du règlement (UE) 2017/745 sur les dispositifs médicaux.</div>
+  </div>
+</footer>
+
+<div class="drawer" id="drawer" aria-hidden="true">
+  <div class="shade" data-close></div>
+  <aside role="dialog" aria-modal="true" aria-labelledby="cartTitle">
+    <div class="hd"><h3 id="cartTitle">Votre panier</h3><button class="x" data-close aria-label="Fermer">×</button></div>
+    <div class="items" id="items"></div>
+    <div class="ft" id="cartFt"></div>
+  </aside>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const COLORS=[
+  {id:'citron',name:'Citron',c:'#d7f25a',d:'#9fbf2e',txt:'Le jaune acide de la marque. Translucide, il laisse deviner la capsule.'},
+  {id:'corail',name:'Corail',c:'#f0566f',d:'#a8213b',txt:'Un rose franc, très an 2000, qui ne passe pas inaperçu.'},
+  {id:'menthe',name:'Menthe',c:'#9fdb7e',d:'#5f9e48',txt:'Un vert tendre et doux, le plus discret au quotidien.'},
+  {id:'grenat',name:'Grenat',c:'#b3122e',d:'#6e0a1b',txt:'La couleur de la goutte. Profond, presque bijou.'}
+];
+const PACKS=[
+  {id:'seul',name:'Bracelet',sub:'12 mois de Lignée+ inclus',price:229},
+  {id:'kit',name:'Bracelet + 4 kits',sub:'Un an de suivi sanguin',price:349,was:385}
+];
+const EXTRAS=[
+  {id:'kit',name:'Kit Lignée',txt:'Numération formule sanguine, plaquettes, TP/INR et ferritine. Résultats en 48 à 72 h.',price:39},
+  {id:'strap',name:'Bracelet de rechange',txt:'Silicone translucide, 4 couleurs, deux tailles fournies.',price:35}
+];
+const SENSORS=[
+  ['LED rouge 660 nm + infrarouge 940 nm','Saturation en oxygène (SpO₂)','Toutes les 5 min la nuit'],
+  ['LED verte 530 nm','Fréquence cardiaque, variabilité (VFC)','En continu'],
+  ['4 photodiodes','Reçoivent la lumière renvoyée par la peau','En continu'],
+  ['Thermistance cutanée','Écart de température par rapport à votre base','Toutes les minutes'],
+  ['Accéléromètre 3 axes','Mouvement, sommeil, qualité du signal','En continu'],
+  ['Analyse du pouls','Fréquence respiratoire','La nuit']
+];
+const SPECS=[
+  ['Poids','27 g avec bracelet'],['Capsule','Aluminium chromé, fenêtre en polycarbonate'],['Bracelet','Silicone translucide teinté, tailles S/M et L/XL'],
+  ['Écran','Aucun. Une LED d\'état, un moteur de vibration'],['Autonomie','7 jours'],['Recharge','1 h 30, batterie clipsable sans retirer le bracelet'],
+  ['Étanchéité','5 ATM, douche et piscine'],['Connexion','Bluetooth 5.3, iOS 16 et Android 11 ou plus récents'],['Garantie','2 ans']
+];
+const RANGES=[
+  ['Globules rouges','Rouge','4,2 – 5,7 T/L','Anémie','Polyglobulie, déshydratation'],
+  ['Hémoglobine','Rouge','12 – 17 g/dL','Anémie (fer, B12, saignement…)','Polyglobulie, tabac, altitude'],
+  ['Hématocrite','Rouge','36 – 50 %','Anémie','Déshydratation, polyglobulie'],
+  ['VGM','Rouge','80 – 100 fL','Manque de fer','Manque de B12 ou de folates, alcool'],
+  ['Leucocytes','Blanche','4 – 10 G/L','Leucopénie (virus, médicaments)','Infection, inflammation, stress'],
+  ['Neutrophiles','Blanche','1,5 – 7 G/L','Neutropénie','Infection bactérienne'],
+  ['Lymphocytes','Blanche','1 – 4 G/L','Lymphopénie','Infection virale'],
+  ['Plaquettes','Plaquettaire','150 – 400 G/L','Thrombopénie, risque de saignement','Thrombocytose, inflammation'],
+  ['TP','Coagulation','70 – 100 %','Coagulation ralentie (foie, vitamine K, AVK)','—'],
+  ['INR','Coagulation','0,8 – 1,2 sans traitement','—','Coagulation ralentie'],
+  ['Ferritine','Réserves','30 – 300 µg/L','Carence en fer','Inflammation, surcharge en fer']
+];
+const VITALS=[['SpO₂','95 – 100 %'],['Fréquence cardiaque','50 – 100 bpm'],['Fréquence respiratoire','12 – 20 /min'],['Température centrale','36,1 – 37,2 °C']];
+const FAQ=[
+  ['Le bracelet mesure-t-il mes globules blancs et rouges ?','Non, et aucun bracelet ne le peut : il faut une goutte de sang. Le bracelet suit l\'oxygène du sang et vos constantes ; vos lignées rouge et blanche, vos plaquettes et votre coagulation sont mesurées par le kit, en laboratoire.'],
+  ['Lignée peut-il prévenir une maladie du sang ?','Lignée ne prévient ni ne diagnostique aucune maladie. Il vous aide à suivre vos valeurs dans le temps et vous signale quand l\'une d\'elles sort de l\'intervalle de référence, pour que vous en parliez à votre médecin plus tôt.'],
+  ['Le kit remplace-t-il une prise de sang ?','Il réalise les mêmes analyses sur un micro-prélèvement capillaire, au laboratoire. Si votre médecin vous prescrit un bilan, suivez sa prescription : il peut demander d\'autres examens ou une prise veineuse.'],
+  ['Je suis sous anticoagulant, Lignée peut-il suivre mon INR ?','Le kit mesure l\'INR, mais son délai de 48 à 72 h ne convient pas à l\'ajustement d\'un traitement. Continuez le suivi prévu par votre médecin. Vous pouvez importer dans l\'app les valeurs de votre coagulomètre.'],
+  ['La SpO₂ du poignet est-elle fiable ?','Elle est utile pour suivre une tendance la nuit, au repos. Elle est moins précise qu\'un oxymètre de doigt médical, et peut être faussée par le mouvement, le froid, un vernis ou un tatouage.'],
+  ['Faut-il un abonnement ?','Les 12 premiers mois de Lignée+ sont inclus. Ensuite, 9,90 € par mois, sans engagement. Sans abonnement, le bracelet affiche toujours vos constantes des 7 derniers jours.'],
+  ['Qui voit mes résultats ?','Vous, le biologiste qui valide l\'analyse, et les personnes avec qui vous choisissez de les partager. Les données sont hébergées en France chez un hébergeur certifié HDS.'],
+  ['Puis-je le porter sous la douche ?','Oui, il est étanche jusqu\'à 5 ATM. Rincez le bracelet à l\'eau claire après la piscine.']
+];
+
+const eur=n=>(Number.isInteger(n)?n+' ':n.toFixed(2).replace('.',',')+' ')+'€';
+let gid=0;
+function band(c,h){
+  const g='g'+(++gid);
+  return `<svg viewBox="0 0 200 240" height="${h}" role="img" aria-label="Bracelet Lignée ${c.name}">
+<defs><linearGradient id="${g}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4f6f8"/><stop offset=".3" stop-color="#9aa3ad"/><stop offset=".5" stop-color="#ffffff"/><stop offset=".75" stop-color="#7d8792"/><stop offset="1" stop-color="#e3e8ec"/></linearGradient></defs>
+<ellipse cx="100" cy="228" rx="78" ry="9" fill="#000" opacity=".22"/>
+<ellipse cx="100" cy="130" rx="66" ry="86" fill="none" stroke="${c.d}" stroke-width="24"/>
+<path d="M100 44A66 86 0 0 0 100 216" fill="none" stroke="${c.c}" stroke-width="24" opacity=".92"/>
+<path d="M88 50A58 80 0 0 0 76 200" fill="none" stroke="#fff" stroke-width="4" opacity=".45" stroke-linecap="round"/>
+<rect x="58" y="22" width="84" height="46" rx="23" fill="url(#${g})" stroke="#5d6670" stroke-width="1.5"/>
+<rect x="66" y="28" width="68" height="10" rx="5" fill="#fff" opacity=".7"/>
+<circle cx="122" cy="52" r="5" fill="#ff3355"/><circle cx="122" cy="52" r="10" fill="#ff3355" opacity=".25"/>
+<text x="88" y="56" text-anchor="middle" font-family="Unbounded,sans-serif" font-weight="800" font-size="11" fill="#2a3138">lignée</text>
+<path d="M176 30l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" fill="#fff" opacity=".9"/><path d="M28 170l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#fff" opacity=".7"/>
+</svg>`;
+}
+function kit(h){
+  return `<svg viewBox="0 0 200 240" height="${h}" role="img" aria-label="Kit Lignée"><ellipse cx="100" cy="226" rx="80" ry="9" fill="#000" opacity=".2"/><rect x="34" y="60" width="132" height="160" rx="18" fill="#17432d"/><rect x="34" y="60" width="132" height="34" rx="18" fill="#1f5a3c"/><text x="100" y="128" text-anchor="middle" font-family="Unbounded,sans-serif" font-weight="800" font-size="18" fill="#d7f25a">lignée</text><text x="100" y="150" text-anchor="middle" font-family="Inter,sans-serif" font-weight="700" font-size="11" fill="#fff">KIT SANGUIN</text><path d="M100 164c-6 10-11 15-11 21a11 11 0 0 0 22 0c0-6-5-11-11-21z" fill="#b3122e"/><rect x="132" y="14" width="16" height="70" rx="8" fill="#e9edf1" stroke="#7d8792"/><rect x="132" y="56" width="16" height="28" rx="8" fill="#b3122e"/><path d="M170 30l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" fill="#d7f25a"/></svg>`;
+}
+function strap(h){
+  return `<svg viewBox="0 0 200 240" height="${h}" role="img" aria-label="Bracelets de rechange">${COLORS.map((c,i)=>`<rect x="${26+i*40}" y="${40+(i%2)*12}" width="28" height="170" rx="14" fill="${c.c}" opacity=".9" transform="rotate(${-8+i*5} ${40+i*40} 125)"/><circle cx="${40+i*40}" cy="${70+(i%2)*12}" r="4" fill="#fff" opacity=".7"/>`).join('')}</svg>`;
+}
+const $=s=>document.querySelector(s);
+
+$('#shelf').innerHTML=COLORS.map(c=>`<a href="#produit-${c.id}" aria-label="Bracelet ${c.name}">${band(c,'100%')}</a>`).join('');
+$('#shop').innerHTML=COLORS.map(c=>`<a class="card" href="#produit-${c.id}"><div class="pic" style="background:${c.c}26">${band(c,230)}</div><div class="body"><h3>Bracelet ${c.name}</h3><p class="note" style="margin:0">${c.txt}</p><div class="row"><span class="price">${eur(229)}</span><span class="btn ghost" style="min-height:40px">Découvrir</span></div></div></a>`).join('')
+ +EXTRAS.map(e=>`<div class="card"><div class="pic" style="background:var(--bg)">${e.id==='kit'?kit(230):strap(230)}</div><div class="body"><h3>${e.name}</h3><p class="note" style="margin:0">${e.txt}</p><div class="row"><span class="price">${eur(e.price)}</span><button class="btn" data-add="${e.id}" style="min-height:40px">Ajouter</button></div></div></div>`).join('');
+$('#sensors').innerHTML=SENSORS.map(r=>`<tr><td><strong>${r[0]}</strong></td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
+$('#specs').innerHTML=SPECS.map(r=>`<tr><th style="width:30%">${r[0]}</th><td>${r[1]}</td></tr>`).join('');
+const lc={Rouge:'r',Blanche:'w',Plaquettaire:'',Coagulation:'r',Réserves:''};
+$('#ranges').innerHTML=RANGES.map(r=>`<tr><td><strong>${r[0]}</strong></td><td><span class="chip ${lc[r[1]]}">${r[1]}</span></td><td class="n">${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td></tr>`).join('');
+$('#vitals').innerHTML=VITALS.map(v=>`<tr><td>${v[0]}</td><td class="n">${v[1]}</td></tr>`).join('');
+$('#faqlist').innerHTML=FAQ.map(q=>`<details><summary>${q[0]}</summary><div><p>${q[1]}</p></div></details>`).join('');
+
+/* panier */
+let cart=[];
+try{cart=JSON.parse(localStorage.getItem('lg-cart')||'[]')}catch(e){cart=[]}
+const save=()=>{try{localStorage.setItem('lg-cart',JSON.stringify(cart))}catch(e){}};
+function info(it){
+  if(it.color){const c=COLORS.find(x=>x.id===it.color)||COLORS[0],p=PACKS.find(x=>x.id===it.pack)||PACKS[0];return {name:'Bracelet '+c.name,sub:p.name+' · '+p.sub,price:p.price,pic:band(c,60)};}
+  const e=EXTRAS.find(x=>x.id===it.id);return {name:e.name,sub:'',price:e.price,pic:e.id==='kit'?kit(60):strap(60)};
+}
+const keyOf=c=>[c.id,c.color,c.pack].join('|');
+function add(it){const ex=cart.find(c=>keyOf(c)===keyOf(it));if(ex)ex.q+=it.q;else cart.push(it);save();renderCart();toast('Ajouté au panier');}
+function renderCart(){
+  $('#count').textContent=cart.reduce((a,c)=>a+c.q,0);
+  if(!cart.length){$('#items').innerHTML='<p class="mt">Votre panier est vide.</p><a class="btn mt" href="#boutique" data-close>Voir la boutique</a>';$('#cartFt').innerHTML='';return;}
+  let total=0;
+  $('#items').innerHTML=cart.map((c,i)=>{const t=info(c);total+=t.price*c.q;return `<div class="line"><div class="th">${t.pic}</div><div><strong>${t.name}</strong><div class="note">${t.sub}</div><div class="qty" style="margin-top:6px"><button data-q="${i}" data-d="-1" aria-label="Retirer un">−</button><span>${c.q}</span><button data-q="${i}" data-d="1" aria-label="Ajouter un">+</button></div></div><div class="price">${eur(t.price*c.q)}</div></div>`}).join('');
+  $('#cartFt').innerHTML=`<div style="display:flex;justify-content:space-between"><span>Livraison</span><span class="price">Offerte</span></div>
+  <div style="display:flex;justify-content:space-between;font-weight:700;font-size:18px"><span>Total TTC</span><span class="price">${eur(total)}</span></div>
+  <div class="note">ou 3 × ${eur(Math.round(total/3*100)/100)} sans frais</div>
+  <button class="btn full" id="checkout">Passer commande</button><p class="note" id="coMsg" style="margin:0"></p>`;
+}
+document.addEventListener('click',e=>{
+  const q=e.target.closest('[data-q]');
+  if(q){const c=cart[+q.dataset.q];c.q+=+q.dataset.d;if(c.q<1)cart.splice(+q.dataset.q,1);save();renderCart();return;}
+  const a=e.target.closest('[data-add]');
+  if(a){e.preventDefault();add({id:a.dataset.add,q:1});return;}
+  if(e.target.closest('[data-close]'))closeCart();
+  if(e.target.id==='checkout')$('#coMsg').textContent='Démonstration : le paiement n\'est pas encore relié. Il passera par le checkout Shopify.';
+});
+const openCart=()=>{$('#drawer').classList.add('open');$('#drawer').setAttribute('aria-hidden','false');$('#drawer .x').focus();};
+const closeCart=()=>{$('#drawer').classList.remove('open');$('#drawer').setAttribute('aria-hidden','true');};
+$('#openCart').addEventListener('click',openCart);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeCart();});
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(tt);tt=setTimeout(()=>t.style.display='none',1800);}
+
+/* fiche produit */
+const sel={color:'citron',pack:'seul',size:'S/M',q:1};
+function renderProduct(id){
+  sel.color=COLORS.some(c=>c.id===id)?id:'citron';
+  const c=COLORS.find(x=>x.id===sel.color),p=PACKS.find(x=>x.id===sel.pack);
+  $('#prod').innerHTML=`<div class="stage" style="background:${c.c}">${band(c,'90%')}</div>
+  <div>
+    <p class="note" style="margin-bottom:8px"><a href="#boutique">Boutique</a> / Bracelet ${c.name}</p>
+    <h1 style="font-size:clamp(32px,4vw,48px)">Bracelet Lignée ${c.name}</h1>
+    <p class="mt" style="font-size:18px">${c.txt}</p>
+    <p>SpO₂ la nuit, fréquence cardiaque, variabilité, respiration, température cutanée et sommeil. Sans écran, 7 jours d'autonomie.</p>
+    <h3 class="mt" style="font-size:16px">Couleur · ${c.name}</h3>
+    <div class="opts">${COLORS.map(x=>`<button class="sw" style="background:${x.c}" aria-label="${x.name}" aria-pressed="${x.id===c.id}" data-color="${x.id}"></button>`).join('')}</div>
+    <h3 class="mt" style="font-size:16px">Taille</h3>
+    <div class="opts">${['S/M','L/XL'].map(s=>`<button class="opt" aria-pressed="${s===sel.size}" data-size="${s}">${s}<small>${s==='S/M'?'Poignet 13 – 17 cm':'Poignet 17 – 21 cm'}</small></button>`).join('')}</div>
+    <h3 class="mt" style="font-size:16px">Formule</h3>
+    <div class="opts">${PACKS.map(x=>`<button class="opt" aria-pressed="${x.id===p.id}" data-pack="${x.id}">${x.name} · ${eur(x.price)}${x.was?` <s style="font-weight:500;opacity:.6">${eur(x.was)}</s>`:''}<small>${x.sub}</small></button>`).join('')}</div>
+    <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap" class="mt">
+      <div class="qty"><button data-pq="-1" aria-label="Moins">−</button><span>${sel.q}</span><button data-pq="1" aria-label="Plus">+</button></div>
+      <button class="btn" id="addP" style="flex:1">Ajouter · ${eur(p.price*sel.q)}</button>
+    </div>
+    <p class="note mt">Expédié sous 24 h ouvrées. Essai 30 jours, garantie 2 ans.</p>
+    <details open><summary>Dans la boîte</summary><div><p>Capsule Lignée, bracelet ${c.name} (S/M et L/XL), batterie clipsable, câble USB-C${p.id==='kit'?', 4 kits Lignée à utiliser dans l\'année':''}.</p></div></details>
+    <details><summary>Ce qu'il mesure, ce qu'il ne mesure pas</summary><div><p>Le bracelet mesure la SpO₂ et vos constantes. Il ne mesure ni les globules, ni l'hémoglobine, ni la coagulation : ces valeurs viennent du kit Lignée, analysé en laboratoire.</p></div></details>
+    <details><summary>Précautions</summary><div><p>Produit de bien-être, sans fonction de diagnostic. En cas de symptômes, consultez un médecin ; en cas d'urgence, appelez le 15 ou le 112. Ne modifiez jamais un traitement à partir de l'app.</p></div></details>
+  </div>`;
+}
+$('#prod').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.color){location.hash='produit-'+b.dataset.color;return;}
+  if(b.dataset.pack)sel.pack=b.dataset.pack;
+  if(b.dataset.size)sel.size=b.dataset.size;
+  if(b.dataset.pq)sel.q=Math.max(1,sel.q+(+b.dataset.pq));
+  if(b.id==='addP'){add({id:'band',color:sel.color,pack:sel.pack,q:sel.q});openCart();}
+  renderProduct(sel.color);
+});
+
+$('#nl').addEventListener('submit',e=>{e.preventDefault();$('#nlmsg').textContent='Merci ! (Démonstration : aucune adresse n\'est enregistrée.)';e.target.reset();});
+$('#burger').addEventListener('click',()=>{const o=$('#links').classList.toggle('show');$('#burger').setAttribute('aria-expanded',o);});
+
+function route(){
+  const h=(location.hash||'#accueil').slice(1);
+  let page=h.startsWith('produit-')?'produit':h;
+  if(!document.querySelector(`[data-page="${page}"]`))page='accueil';
+  if(page==='produit'){sel.q=1;renderProduct(h.slice(8));}
+  document.querySelectorAll('.page').forEach(p=>p.hidden=p.dataset.page!==page);
+  document.querySelectorAll('.links a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+page));
+  $('#links').classList.remove('show');
+  window.scrollTo(0,0);
+}
+window.addEventListener('hashchange',route);
+route();renderCart();
+}
+</script>
+</body>
+</html>
