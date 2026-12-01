@@ -8,7 +8,7 @@ import type { AiAnalysis, Listing, Prelim } from './types'
 import { getApiKey } from './apikey'
 
 let cached: { key: string; client: Anthropic } | null = null
-function client() {
+export function client() {
   const key = getApiKey()
   if (!key) throw new Error('Clé API Claude manquante (Fast Buy → Réglages)')
   if (cached?.key !== key) {
@@ -48,7 +48,7 @@ Règles :
 - Réponds en français.`
 
 const isData = (u: string) => u.startsWith('data:image/')
-function imageBlock(u: string): Anthropic.Beta.BetaImageBlockParam | null {
+export function imageBlock(u: string): Anthropic.Beta.BetaImageBlockParam | null {
   if (isData(u)) {
     const m = u.match(/^data:(image\/(?:jpeg|png|webp|gif));base64,(.+)$/)
     return m ? { type: 'image', source: { type: 'base64', media_type: m[1] as 'image/jpeg', data: m[2] } } : null
@@ -123,7 +123,7 @@ async function run(l: Listing, p: Prelim, opts: AiOptions): Promise<AiAnalysis> 
   }
 }
 
-function describeAiError(e: unknown): string {
+export function describeAiError(e: unknown): string {
   if (e instanceof Anthropic.AuthenticationError) return 'Clé API Claude invalide'
   if (e instanceof Anthropic.RateLimitError) return 'Limite de requêtes Claude atteinte, réessaie dans un instant'
   if (e instanceof Anthropic.BadRequestError) return `Requête refusée : ${e.message}`

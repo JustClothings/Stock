@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { LayoutDashboard, Moon, Package, Plus, Receipt, RefreshCw, Settings as Cog, ShieldAlert, Sun, Wallet, X, Zap } from 'lucide-react'
+import { Compass, LayoutDashboard, Moon, Package, Plus, Receipt, RefreshCw, Settings as Cog, ShieldAlert, Sun, Wallet, X, Zap } from 'lucide-react'
 import { useStore } from './lib/store'
 import { useSheetSync } from './lib/useSheetSync'
 import type { Product } from './types'
@@ -10,16 +10,18 @@ import { Expenses } from './pages/Expenses'
 import { SettingsPage } from './pages/SettingsPage'
 import { newProduct, ProductForm, SellDialog } from './components/ProductForm'
 import { FastBuy } from './pages/FastBuy'
+import { NicheHunter } from './pages/NicheHunter'
 import { engine, useFastBuy } from './fastbuy/useFastBuy'
 import { listingFromShare } from './fastbuy/sources'
 import { notificationText } from './fastbuy/notify'
 import type { Listing, Opportunity } from './fastbuy/types'
 import { today } from './lib/format'
 
-type Page = 'dashboard' | 'fastbuy' | 'stock' | 'ventes' | 'depenses' | 'reglages'
+type Page = 'dashboard' | 'fastbuy' | 'niches' | 'stock' | 'ventes' | 'depenses' | 'reglages'
 const NAV: { id: Page; label: string; icon: typeof Package; title: string; desc: string }[] = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, title: 'Tableau de bord', desc: 'Vue d’ensemble de ton activité achat-revente' },
   { id: 'fastbuy', label: 'Fast Buy', icon: Zap, title: 'Vinted AI Fast Buy', desc: 'Détection, analyse IA et accès immédiat au parcours d’achat officiel' },
+  { id: 'niches', label: 'Niches', icon: Compass, title: 'Niche Hunter AI', desc: 'Découverte automatique des niches rentables, à partir de ventes réellement observées' },
   { id: 'stock', label: 'Stock', icon: Package, title: 'Suivi des articles', desc: 'Chaque article, de l’achat à la vente' },
   { id: 'ventes', label: 'Ventes', icon: Receipt, title: 'Ventes', desc: 'Historique et rentabilité de chaque vente' },
   { id: 'depenses', label: 'Dépenses', icon: Wallet, title: 'Dépenses', desc: 'Frais généraux de l’activité' },
@@ -182,6 +184,7 @@ export default function App() {
         <div className="page" key={page}>
         {page === 'dashboard' && <Dashboard data={data} onOpen={setEditing} />}
         {page === 'fastbuy' && <FastBuy data={data} openKey={oppKey} onOpenKey={openOpp} onBought={bought} notify={notify} />}
+        {page === 'niches' && <NicheHunter data={data} notify={notify} />}
         {page === 'stock' && (
           <Inventory
             data={data}

@@ -448,3 +448,84 @@ button, a, select, label, .m-main { touch-action: manipulation; }
   .fb-banner-go { display: none !important; }
   .mobile-nav .tab span { font-size: 0.6rem; }
 }
+
+/* ───────────── Niche Hunter AI ───────────── */
+.nh-head { display: flex; flex-direction: column; gap: 8px; }
+.nh-head-kpis, .nh-kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.nh-head-kpis div, .nh-kpis div { display: flex; flex-direction: column; gap: 2px; }
+.nh-head-kpis small, .nh-kpis small { color: var(--text-2); font-size: 0.78rem; }
+.nh-head-kpis b, .nh-kpis b { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+.nh-small { font-size: 0.82rem; }
+.nh-tabs { overflow-x: auto; }
+.nh-tabs .seg { flex-wrap: nowrap; }
+.nh-tabs .seg button { white-space: nowrap; }
+.nh-board { display: flex; flex-direction: column; gap: 16px; }
+.nh-sec-title { display: flex; gap: 8px; align-items: center; }
+.nh-pepites { border: 1px solid color-mix(in srgb, var(--good) 50%, var(--border)); }
+.nh-rows { display: flex; flex-direction: column; gap: 8px; }
+.nh-row {
+  display: flex; gap: 14px; align-items: flex-start; text-align: left; width: 100%; padding: 12px; border-radius: 12px;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; font: inherit;
+}
+.nh-row:hover { background: var(--surface-2); }
+.nh-row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.nh-row-top { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.nh-row-top .muted { font-size: 0.82rem; }
+.nh-nums { display: flex; flex-wrap: wrap; gap: 6px 18px; font-variant-numeric: tabular-nums; font-size: 0.92rem; }
+.nh-nums > span { display: flex; flex-direction: column; }
+.nh-nums small { color: var(--text-2); font-size: 0.72rem; }
+.nh-stamp { font-size: 0.74rem; color: var(--text-2); }
+.nh-score { display: flex; flex-direction: column; align-items: center; min-width: 58px; padding: 6px 4px; border-radius: 10px; background: var(--surface-2); flex: none; }
+.nh-score b { font-size: 1.4rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.nh-score small { font-size: 0.66rem; color: var(--text-2); white-space: nowrap; }
+.nh-flags { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.nh-flag { font-size: 0.72rem; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--text-2); white-space: nowrap; }
+.nh-flag.good { color: var(--good); border-color: var(--good); font-weight: 650; }
+.nh-flag.accent { color: var(--accent); border-color: var(--accent); }
+.nh-flag.bad { color: var(--bad); border-color: var(--bad); }
+.nh-detail-head { display: flex; gap: 14px; align-items: center; margin-bottom: 10px; }
+.nh-h3 { font-size: 0.95rem; margin: 18px 0 8px; }
+.nh-status-split { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.nh-st { font-size: 0.8rem; padding: 4px 10px; border-radius: 8px; background: var(--surface-2); color: var(--text-2); }
+.nh-st b { color: var(--text); }
+.nh-st.vendu_confirme b { color: var(--good); }
+.nh-chart { margin: 12px 0; padding: 12px; }
+.nh-chart > b { font-size: 0.85rem; }
+.nh-pricebox { margin: 10px 0; display: flex; flex-direction: column; gap: 6px; font-size: 0.88rem; }
+.nh-box { position: relative; height: 18px; margin: 0 4px; }
+.nh-box .whisker { position: absolute; left: 0; right: 0; top: 8px; height: 2px; background: var(--axis); }
+.nh-box .iqr { position: absolute; top: 2px; height: 14px; background: color-mix(in srgb, var(--s1) 35%, transparent); border: 1px solid var(--s1); border-radius: 4px; min-width: 2px; }
+.nh-box .med { position: absolute; top: 0; width: 3px; height: 18px; background: var(--s1); margin-left: -1px; }
+.nh-box-legend { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 10px; font-size: 0.76rem; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.nh-box-legend b { color: var(--text); }
+.calc-box.nh-calc { flex-direction: column; gap: 6px; }
+.calc-box.nh-calc div { flex-direction: row; justify-content: space-between; gap: 12px; font-size: 0.86rem; }
+.calc-box.nh-calc b { font-size: 0.95rem; white-space: nowrap; }
+.calc-box.nh-calc .total { border-top: 1px solid var(--border); padding-top: 6px; }
+.calc-box.nh-calc .total b { font-size: 1.1rem; }
+.nh-parts { display: flex; flex-direction: column; gap: 6px; }
+.nh-parts > div { display: grid; grid-template-columns: minmax(150px, 1fr) 2fr 36px; gap: 10px; align-items: center; font-size: 0.85rem; }
+.nh-parts b { text-align: right; font-variant-numeric: tabular-nums; }
+.nh-listings { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
+.nh-tile { display: flex; gap: 10px; padding: 10px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); min-width: 0; }
+.nh-tile img, .nh-noimg { width: 76px; height: 96px; object-fit: cover; border-radius: 8px; background: var(--surface-2); flex: none; }
+.nh-noimg { display: grid; place-items: center; color: var(--text-2); }
+.nh-tile-txt { display: flex; flex-direction: column; gap: 3px; min-width: 0; font-size: 0.85rem; }
+.nh-tile-txt > b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nh-ph { display: flex; flex-wrap: wrap; gap: 4px; align-items: baseline; }
+.nh-deal { display: flex; flex-direction: column; gap: 4px; }
+.nh-deal.poor .nh-tile { border-color: var(--good); }
+.nh-review { display: flex; flex-direction: column; gap: 8px; }
+.nh-reviews { margin: 0; padding-left: 18px; font-size: 0.9rem; display: flex; flex-direction: column; gap: 4px; }
+.nh-src-head { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
+.nh-import-opts { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 12px; background: var(--surface-2); }
+.nh-hypos { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; margin-top: 14px; }
+.nh-hypo { display: flex; flex-direction: column; gap: 4px; padding: 12px; border: 1px dashed var(--border); border-radius: 12px; align-items: flex-start; }
+details summary { cursor: pointer; font-size: 0.88rem; color: var(--text-2); }
+@media (max-width: 760px) {
+  .nh-row { padding: 10px; gap: 10px; }
+  .nh-nums { gap: 4px 12px; font-size: 0.86rem; }
+  .nh-listings, .nh-hypos { grid-template-columns: 1fr; }
+  .nh-parts > div { grid-template-columns: 1fr 1fr 30px; }
+  .nh-head-kpis { grid-template-columns: repeat(3, 1fr); }
+}

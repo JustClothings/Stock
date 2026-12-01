@@ -75,6 +75,43 @@ collecte automatisée ; l'app n'interroge donc jamais Vinted et refuse une URL V
 ou arrière-plan récent) ; sur iPhone, installer l'app sur l'écran d'accueil (iOS 16.4+). Les scores sont des aides à la
 décision, pas une authentification certifiée.
 
+## Niche Hunter AI
+
+Onglet **Niches** (`src/niche/`) : découvre seul des niches de revente rentables — y compris des produits auxquels on ne pense pas
+(gourdes inox, lampes frontales, foulards en soie, mousquetons…) — **uniquement à partir de données observées**.
+
+**Données (aucun chiffre inventé)**
+- Sources : **Comps** (API d'historique de prix vendus, FR/DE/IT/ES/NL/PL/UK), **PLOTT Data** (jeux d'annonces CSV), toute autre API JSON
+  ou export CSV/JSON autorisé, et **tes propres ventes** (ajoutées automatiquement). Chaque source exige que tu acceptes ses conditions d'utilisation ;
+  l'app n'interroge jamais Vinted et refuse toute URL Vinted. Correspondance des colonnes configurable (détection automatique des en-têtes).
+- Quatre statuts strictement séparés : **vente confirmée**, **annonce disparue**, **annonce supprimée**, **annonce active**.
+  Une « vente » d'un fournisseur n'est comptée confirmée que si tu as coché « le fournisseur observe réellement les ventes » ; sinon elle est rangée
+  en disparue. Deux instantanés successifs d'un même périmètre détectent les disparitions — jamais comptées comme ventes. Favoris affichés à part, jamais comptés comme achats.
+- Lignes incomplètes (prix, date, statut inconnu, devise non EUR) rejetées et comptées, jamais complétées.
+- Observations stockées dans IndexedDB (hors sauvegarde JSON) ; clés API des fournisseurs sur l'appareil uniquement.
+
+**Découverte** : extraction des types de produits récurrents (mots / paires de mots des titres vendus) par catégorie, plus niches par marque et par
+catégorie, fusion des niches qui recouvrent les mêmes ventes. Aucune liste de marques imposée. Exploration automatique : recherches transverses
+(vintage, technique, sport, accessoires, collection, petits équipements) × marchés (FR puis DE, IT, ES…) auprès des API configurées, avec délai et quota par source.
+L'IA (Claude) peut proposer des **pistes non évidentes** à partir des statistiques réelles : ce sont des hypothèses sans chiffre, ajoutées à l'exploration.
+
+**Statistiques par niche et par marché** (avec taille d'échantillon, période couverte et date de mise à jour) : ventes confirmées 7/30/90 j, prix
+vendus min / Q1 / médiane / Q3 / max, délai médian avant vente, tendance (si ≥ 60 j de données), annonces actives (vues ≤ 14 j), mois d'offre.
+
+**Rentabilité** : bénéfice net = revente prudente (Q1 des ventes confirmées) − achat visé (Q1 des annonces actives) − protection acheteur − port
+− commission − préparation. **Indice /100** (demande, vitesse, marge, concurrence, fiabilité des données, qualité/état) affiché à côté d'une
+**confiance statistique** distincte : l'indice n'est pas une probabilité de vente.
+
+**Tableau de bord** : pépites, top 20, nouvelles niches, forte demande, faible concurrence, sous-évaluées, marques émergentes, catégories en
+progression, produits à éviter ; comparaison européenne ; annonces sous-évaluées avec **analyse photo** (score produit — IA vision ou état déclaré,
+signalé — et score de présentation mesuré : luminosité, netteté, contraste, résolution, nombre de photos) pour repérer les annonces mal présentées en bon état.
+
+**Apprentissage mensuel** : les prévisions sont figées puis comparées aux ventes confirmées des 30 jours suivants (erreur moyenne, erreur de prix,
+taux de réussite, corrélation de rang, corrélation de chaque composante), niches devenues saturées, nouvelles tendances ; poids ajustés **seulement
+après validation**. Chaque niche peut être validée / rejetée / mise sous surveillance avec un retour terrain.
+
+**Intégration Fast Buy** : « Surveiller dans Fast Buy » crée une recherche (mots-clés, prix max, marge) et un prix de référence issu des ventes confirmées.
+
 ## Données
 
 Toutes les données sont stockées **localement dans le navigateur** (localStorage) : rien n'est envoyé sur un serveur.
