@@ -1,17 +1,19 @@
 import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react'
 import { Lock } from 'lucide-react'
 import { getLock, isUnlocked, lockNow, markUnlocked, verify } from '../lib/lock'
+import { isSite } from '../lib/site'
 
 // L'application (et ses moteurs Fast Buy / Niche Hunter) n'est chargée qu'APRÈS déverrouillage.
 const App = lazy(() => import('../App'))
 
 export function LockGate() {
-  const [open, setOpen] = useState(() => !getLock() || isUnlocked())
+  // site privé Claude : l'accès est déjà réservé à ton compte Claude, pas de second code
+  const [open, setOpen] = useState(() => isSite || !getLock() || isUnlocked())
 
   // verrouillage automatique : inactivité ou app restée en arrière-plan
   useEffect(() => {
     const cfg = getLock()
-    if (!open || !cfg || !cfg.autoLockMin) return
+    if (isSite || !open || !cfg || !cfg.autoLockMin) return
     const limit = cfg.autoLockMin * 60_000
     let last = Date.now()
     let hiddenAt = 0

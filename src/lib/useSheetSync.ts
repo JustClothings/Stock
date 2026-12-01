@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Store } from './store'
 import { fetchSheet } from './sheets'
+import { isSite } from './site'
 
 export function useSheetSync(store: Store) {
   const [syncing, setSyncing] = useState(false)
@@ -11,7 +12,7 @@ export function useSheetSync(store: Store) {
 
   const sync = useCallback(
     async (url = store.data.settings.sheetUrl) => {
-      if (!url) return false
+      if (!url || isSite) return false
       setSyncing(true)
       setError('')
       try {
@@ -33,7 +34,7 @@ export function useSheetSync(store: Store) {
   // synchronisation automatique à l'ouverture de l'app
   const didAuto = useRef(false)
   useEffect(() => {
-    if (didAuto.current || !store.data.settings.sheetUrl) return
+    if (didAuto.current || !store.data.settings.sheetUrl || isSite) return
     didAuto.current = true
     void sync()
   }, [store.data.settings.sheetUrl, sync])

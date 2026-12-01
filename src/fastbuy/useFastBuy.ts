@@ -1,9 +1,37 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import type { Platform, Product } from '../types'
 import { FastBuyEngine } from './engine'
+import { isSite } from '../lib/site'
+import { loadDoc, saveDoc } from '../lib/cloud'
+import { analyzeSite, siteAiReady } from './ai-site'
+import { playSound } from './notify'
 
 /** Instance unique : la surveillance continue quand on change de page. */
-export const engine = new FastBuyEngine()
+export const engine = new FastBuyEngine(
+  isSite
+    ? {
+        // site privé : IA via le compte Claude, alerte = bannière + son (pas de notification système)
+        analyze: analyzeSite,
+        hasAiKey: siteAiReady,
+        notify: (o, s, update) => {
+          if (update || !s.notify.sound) return true
+          playSound(o.final.verdict === 'risque' ? s.notify.soundRisk : o.final.priority === 'urgente' ? s.notify.soundUrgent : s.notify.soundOpportunity, s.notify.volume)
+          return true
+        },
+      }
+    : {},
+)
+
+if (isSite) {
+  void loadDoc('fastbuy').then((d) => {
+    if (d) engine.importState(d)
+    let t: ReturnType<typeof setTimeout> | undefined
+    engine.subscribe(() => {
+      clearTimeout(t)
+      t = setTimeout(() => saveDoc('fastbuy', engine.exportState() as unknown as Record<string, unknown>), 2500)
+    })
+  })
+}
 
 export function useFastBuy(products: Product[], platforms: Platform[]) {
   useEffect(() => engine.setContext(products, platforms), [products, platforms])

@@ -110,6 +110,23 @@ export class FastBuyEngine {
   }
 
   // ───────── persistance ─────────
+  /** État compact (sans photos importées) pour la sauvegarde en ligne du mode site. */
+  exportState() {
+    const opps = [...this.opps.values()]
+      .sort((a, b) => b.timings.receivedAt - a.timings.receivedAt)
+      .slice(0, 80)
+      .map((o) => ({ ...o, aiPending: undefined, listing: { ...o.listing, photos: o.listing.photos.filter((p) => !p.startsWith('data:image/jpeg') && !p.startsWith('data:image/png') && !p.startsWith('data:image/webp')).slice(0, 4) } }))
+    return { settings: this.settings, opps, samples: this.samples.slice(-200) }
+  }
+  importState(d: { settings?: Partial<FastBuySettings>; opps?: Opportunity[]; samples?: PerfSample[] }) {
+    if (d.settings) this.settings = { ...DEFAULT_FASTBUY, ...d.settings, notify: { ...DEFAULT_FASTBUY.notify, ...d.settings.notify } }
+    for (const o of d.opps ?? []) if (!this.opps.has(o.key)) this.opps.set(o.key, { ...o, aiPending: undefined })
+    if (d.samples?.length) this.samples = d.samples
+    this.queue.concurrency = Math.max(1, this.settings.concurrency)
+    this.refs.update(this.products, this.settings.references)
+    this.emit()
+  }
+
   private load() {
     try {
       const raw = this.deps.storage?.getItem(STORAGE)

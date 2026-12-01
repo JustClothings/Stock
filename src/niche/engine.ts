@@ -87,9 +87,11 @@ export interface NicheSnapshot {
   computedAt: string | null
   computeMs: number
   monthlyDue: boolean
+  aiReady: boolean
+  canFetch: boolean
 }
 
-interface Persisted {
+export interface Persisted {
   settings?: Partial<NicheSettings>
   batches?: ImportBatch[]
   predictions?: Prediction[]
@@ -101,6 +103,15 @@ interface Persisted {
 export interface NicheDeps {
   storage: Pick<Storage, 'getItem' | 'setItem'> | null
   idb: boolean
+  /** IA : pistes et vision (API Claude par défaut, compte Claude en mode site) */
+  suggest: (top: NicheResult[], uncovered: string[]) => Promise<import('./ai').Hypothesis[]>
+  vision: ((o: Observation) => Promise<import('./photos').VisionResult>) | null
+  aiReady: () => boolean
+  /** l'exploration HTTP des fournisseurs est-elle possible ici ? (non dans le site privé : réseau externe bloqué) */
+  canFetch: boolean
+  /** sauvegarde externe (mode site) : appelée après chaque changement */
+  onMeta?: () => void
+  onObs?: (batchIds: Set<string>) => void
   fetcher: typeof fetch
   now: () => number
   sleep: (ms: number) => Promise<void>
@@ -132,6 +143,10 @@ export class NicheEngine {
       storage: typeof localStorage !== 'undefined' ? localStorage : null,
       idb: idbAvailable(),
       fetcher: (...a) => fetch(...a),
+      suggest: async (top, unc) => (await import('./ai')).suggestHypotheses(top, unc, DEFAULT_AI_MODEL),
+      vision: async (o) => (await import('./ai')).visionCondition(o, DEFAULT_AI_MODEL),
+      aiReady: () => !!getApiKey(),
+      canFetch: true,
       now: () => Date.now(),
       sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
       ...deps,
@@ -179,6 +194,8 @@ export class NicheEngine {
         computedAt: c.at,
         computeMs: c.ms,
         monthlyDue: statusCounts.vendu_confirme > 0 && this.deps.now() - last >= 30 * DAY,
+        aiReady: this.deps.aiReady(),
+        canFetch: this.deps.canFetch,
       }
     }
     return this.snap
@@ -212,6 +229,30 @@ export class NicheEngine {
     } catch {
       /* quota */
     }
+    this.deps.onMeta?.()
+  }
+  /** Métadonnées (réglages, lots, prévisions, avis, pistes) pour la sauvegarde externe. */
+  exportMeta(): Persisted {
+    return { settings: this.settings, batches: this.batches, predictions: this.predictions.slice(-3000), evaluations: this.evaluations, reviews: this.reviews, hypotheses: this.hypotheses.slice(-100) }
+  }
+  observationsOfBatch(batchId: string): Observation[] {
+    return [...this.obs.values()].filter((o) => o.batchId === batchId)
+  }
+  /** Remplace l'état par celui de la sauvegarde externe (fait foi). */
+  importAll(meta: Persisted | null, obs: Observation[] | null) {
+    if (meta) {
+      this.settings = { ...DEFAULT_NICHE, ...meta.settings, weights: { ...DEFAULT_WEIGHTS, ...meta.settings?.weights } }
+      this.batches = meta.batches ?? []
+      this.predictions = meta.predictions ?? []
+      this.evaluations = meta.evaluations ?? []
+      this.reviews = meta.reviews ?? []
+      this.hypotheses = meta.hypotheses ?? []
+    }
+    if (obs) {
+      const own = [...this.obs.values()].filter((o) => o.id.startsWith('mes_ventes:'))
+      this.obs = new Map([...obs, ...own].map((o) => [o.id, o]))
+    }
+    this.emit(true)
   }
   private async loadIdb() {
     try {
@@ -226,7 +267,11 @@ export class NicheEngine {
     this.syncOwnSales(true)
     this.emit(true)
   }
-  private persistObs(changed: Observation[], removed: string[] = []) {
+  private persistObs(changed: Observation[], removed: string[] = [], removedBatches: string[] = []) {
+    if (this.deps.onObs) {
+      const ids = new Set([...changed.map((o) => o.batchId), ...removedBatches].filter((b) => b !== 'mes_ventes'))
+      if (ids.size) this.deps.onObs(ids)
+    }
     if (!this.deps.idb) return
     void idbPut('observations', changed.map((o) => [o.id, o] as [string, Observation])).catch(() => {})
     void idbDelete('observations', removed).catch(() => {})
@@ -367,7 +412,7 @@ export class NicheEngine {
     const removed = [...this.obs.values()].filter((o) => o.batchId === id).map((o) => o.id)
     for (const k of removed) this.obs.delete(k)
     this.batches = this.batches.filter((b) => b.id !== id)
-    this.persistObs([], removed)
+    this.persistObs([], removed, [id])
     this.saveMeta()
     this.emit(true)
   }
@@ -376,7 +421,9 @@ export class NicheEngine {
     const own = [...this.obs.values()].filter((o) => o.provider === 'Mes ventes')
     this.obs = new Map(own.map((o) => [o.id, o]))
     this.photos.clear()
+    const gone = this.batches.map((b) => b.id)
     this.batches = []
+    if (this.deps.onObs && gone.length) this.deps.onObs(new Set(gone))
     if (this.deps.idb) {
       await idbClear('observations').catch(() => {})
       await idbClear('photos').catch(() => {})
@@ -389,6 +436,7 @@ export class NicheEngine {
   // ───────── exploration automatique des fournisseurs ─────────
   async runExploration(sourceIds?: string[]) {
     if (this.explore.running) return
+    if (!this.deps.canFetch) throw new Error('Exploration automatique indisponible dans le site privé : le réseau externe y est bloqué. Importe des fichiers exportés par tes fournisseurs.')
     const sources = this.settings.sources.filter((s) => s.enabled && s.urlTemplate && s.termsAccepted && (!sourceIds || sourceIds.includes(s.id)))
     if (!sources.length) throw new Error('Aucune source API active (URL renseignée et conditions acceptées)')
     const queries = [...new Set([...this.settings.exploreQueries, ...this.hypotheses.flatMap((h) => h.queries)].map((q) => q.trim()).filter(Boolean))]
@@ -449,7 +497,7 @@ export class NicheEngine {
     const targets = ids.map((id) => this.obs.get(id)).filter((o): o is Observation => !!o && o.photos.length > 0)
     this.photoJob = { running: true, done: 0, total: targets.length }
     this.emit()
-    const vision = useAi && getApiKey() ? async (o: Observation) => (await import('./ai')).visionCondition(o, DEFAULT_AI_MODEL) : undefined
+    const vision = useAi && this.deps.vision && this.deps.aiReady() ? this.deps.vision : undefined
     const out: [string, PhotoScore][] = []
     for (const o of targets) {
       const ps = await analyzeListingPhotos(o, vision)
@@ -466,8 +514,7 @@ export class NicheEngine {
   // ───────── IA : pistes non évidentes (hypothèses) ─────────
   async suggest(): Promise<number> {
     const snap = this.getSnapshot()
-    const { suggestHypotheses } = await import('./ai')
-    const hs = await suggestHypotheses(snap.results.filter((r) => r.fr.sold90 > 0), snap.uncovered, DEFAULT_AI_MODEL)
+    const hs = await this.deps.suggest(snap.results.filter((r) => r.fr.sold90 > 0), snap.uncovered)
     const at = new Date(this.deps.now()).toISOString()
     const known = new Set(this.hypotheses.map((h) => norm(h.label)))
     const fresh = hs.filter((h) => !known.has(norm(h.label))).map((h) => ({ id: uid(), at, label: h.label, category: h.category, queries: h.queries.slice(0, 4), rationale: h.rationale, whyOverlooked: h.why_overlooked }))

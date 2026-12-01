@@ -3,6 +3,7 @@ import { CONDITIONS, STATUS_LABELS, type Product, type Settings, type Status } f
 import { platformFee } from '../lib/calc'
 import { money, percent, today, uid } from '../lib/format'
 import { Field, Modal } from './ui'
+import { say } from '../lib/dialogs'
 
 export function newProduct(nextSku: string): Product {
   return {
@@ -39,7 +40,7 @@ export function ProductForm({ initial, settings, onSave, onClose }: { initial: P
   }
 
   const save = () => {
-    if (!p.name.trim()) return alert("Donne un nom à l'article.")
+    if (!p.name.trim()) return void say("Donne un nom à l'article.")
     onSave({ ...p, name: p.name.trim() })
   }
 

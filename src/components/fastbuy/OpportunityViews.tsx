@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type MouseEvent } from 'react'
 import { AlertTriangle, BadgeCheck, ExternalLink, Image as ImageIcon, Loader2, PackagePlus, ShieldAlert, ShoppingCart, Sparkles, X } from 'lucide-react'
 import { money, percent } from '../../lib/format'
 import { fmtMs } from '../../fastbuy/metrics'
@@ -104,14 +104,14 @@ export function BuyDialog({ o, onClose, onValidate, onDeep, onQuick, onState, on
   const canValidate = o.state === 'actif' && checked && (!risky || riskAck) && !l.demo
   const after = o.state === 'redirige'
 
-  const validate = () => {
-    const url = onValidate()
-    if (!url) return setBlocked(l.demo ? 'Annonce de démonstration : aucun achat possible.' : 'Lien d’annonce invalide.')
-    // ouverture synchrone (dans le clic) : sur mobile, le lien ouvre l'app Vinted si elle est installée
-    // (avec « noopener », window.open renvoie toujours null : on coupe le lien à la main)
-    const w = window.open(url, '_blank')
-    if (w) w.opener = null
-    else location.href = url
+  // Un vrai lien (et non window.open) : fonctionne partout, y compris dans le site privé,
+  // et ouvre l'app Vinted sur mobile si elle est installée. La validation est enregistrée au clic.
+  const safeUrl = /^https:\/\//.test(l.url) ? l.url : ''
+  const validate = (e: MouseEvent) => {
+    if (!onValidate()) {
+      e.preventDefault()
+      setBlocked(l.demo ? 'Annonce de démonstration : aucun achat possible.' : 'Lien d’annonce invalide.')
+    }
   }
 
   return (
@@ -127,7 +127,11 @@ export function BuyDialog({ o, onClose, onValidate, onDeep, onQuick, onState, on
       ) : o.state === 'actif' ? (
         <>
           <button className="btn" onClick={() => onState('ecarte')}>Écarter</button>
-          <button className="btn fb-validate" disabled={!canValidate} onClick={validate}><ShoppingCart size={18} /> VALIDER L’ACHAT</button>
+          {canValidate && safeUrl ? (
+            <a className="btn fb-validate" href={safeUrl} target="_blank" rel="noopener noreferrer" onClick={validate}><ShoppingCart size={18} /> VALIDER L’ACHAT</a>
+          ) : (
+            <button className="btn fb-validate" disabled><ShoppingCart size={18} /> VALIDER L’ACHAT</button>
+          )}
         </>
       ) : (
         <>

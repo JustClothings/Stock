@@ -3,6 +3,7 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 import { AlertTriangle, Camera, CheckCircle2, Eye, ExternalLink, ImageOff, Star, XCircle, Zap } from 'lucide-react'
 import { ChartTip, Modal, useIsMobile } from '../ui'
 import { eur, fmtD, scoreColor } from './format'
+import { isSite } from '../../lib/site'
 import { niche, sendToFastBuy } from '../../niche/useNiche'
 import type { NicheSnapshot } from '../../niche/engine'
 import { PART_LABELS } from '../../niche/scoring'
@@ -249,7 +250,7 @@ export function ListingTile({ o, snap, resale, net }: { o: Observation; snap: Ni
   const ph = snap.photos.get(o.id)
   return (
     <div className="nh-tile">
-      {o.photos[0] ? <img src={o.photos[0]} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <div className="nh-noimg"><ImageOff size={18} /></div>}
+      {o.photos[0] && (!isSite || o.photos[0].startsWith('data:')) ? <img src={o.photos[0]} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <div className="nh-noimg"><ImageOff size={18} /></div>}
       <div className="nh-tile-txt">
         <b title={o.title}>{o.title || 'Sans titre'}</b>
         <span className="muted">{[o.brand, o.condition, o.size].filter(Boolean).join(' · ')}</span>

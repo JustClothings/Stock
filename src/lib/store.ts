@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { loadApp, saveApp } from './cloud'
+import { isSite } from './site'
 import type { AppData, Expense, Product, Settings } from '../types'
 import { DEFAULT_SETTINGS } from './defaults'
 
@@ -6,7 +8,7 @@ const KEY = 'achat-revente-tracker:v1'
 
 function load(): AppData {
   try {
-    const raw = localStorage.getItem(KEY)
+    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(KEY) : null
     if (raw) {
       const d = JSON.parse(raw) as AppData
       return { ...d, settings: { ...DEFAULT_SETTINGS, ...d.settings } }
@@ -19,9 +21,29 @@ function load(): AppData {
 
 export function useStore() {
   const [data, setData] = useState<AppData>(load)
+  // mode site : la sauvegarde en ligne fait foi ; on n'écrit rien avant de l'avoir lue
+  const cloudReady = useRef(!isSite)
 
   useEffect(() => {
-    localStorage.setItem(KEY, JSON.stringify(data))
+    if (!isSite) return
+    let cancelled = false
+    void loadApp().then((cloud) => {
+      if (cancelled) return
+      if (cloud) setData({ ...cloud, settings: { ...DEFAULT_SETTINGS, ...cloud.settings } })
+      cloudReady.current = true
+      // première utilisation : on envoie les données déjà présentes dans ce navigateur
+      if (!cloud) setData((d) => ({ ...d }))
+    })
+    return () => { cancelled = true }
+  }, [])
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(data))
+    } catch {
+      /* stockage local indisponible ou plein */
+    }
+    if (isSite && cloudReady.current) saveApp(data)
   }, [data])
 
   const upsertProduct = useCallback((p: Product) => {

@@ -3,7 +3,7 @@ import { Brain, Database, FileUp, KeyRound, Lightbulb, Play, Plus, Square, Trash
 import type { Platform } from '../../types'
 import { Field } from '../ui'
 import { splitList } from '../../fastbuy/criteria'
-import { getApiKey } from '../../fastbuy/apikey'
+import { ask } from '../../lib/dialogs'
 import { getSourceKey, setSourceKey, validateApiUrl, type ProviderPreset } from '../../niche/connectors'
 import type { NicheSnapshot } from '../../niche/engine'
 import { DEFAULT_WEIGHTS, PART_LABELS } from '../../niche/scoring'
@@ -57,6 +57,7 @@ export function SourcesPanel({ snap, notify }: { snap: NicheSnapshot; notify: (m
 
       <div className="card mb">
         <h2>Exploration automatique</h2>
+        {!snap.canFetch && <p className="notice">Dans le site privé Claude, la page ne peut contacter aucun serveur extérieur : l’exploration automatique des API (Comps…) n’y fonctionne pas. Importe les fichiers CSV / JSON exportés par tes fournisseurs — tout le reste (découverte, scores, tableau de bord, apprentissage) fonctionne et tes données sont sauvegardées dans ton espace privé.</p>}
         <p className="sub">
           Lance les recherches d’exploration ({s.exploreQueries.length} recherche(s) + pistes IA) sur les marchés {s.exploreMarkets.join(', ')} auprès des API configurées,
           en respectant le délai minimum et le nombre maximal de requêtes de chaque source.
@@ -65,8 +66,8 @@ export function SourcesPanel({ snap, notify }: { snap: NicheSnapshot; notify: (m
         <div className="toolbar" style={{ marginBottom: 0 }}>
           {ex.running
             ? <button className="btn" onClick={() => niche.stopExploration()}><Square size={16} /> Arrêter ({ex.done}/{ex.total})</button>
-            : <button className="btn primary" disabled={!apiReady.length} onClick={() => niche.runExploration().then(() => notify('Exploration terminée'), (e) => notify(e.message))}><Play size={16} /> Explorer maintenant</button>}
-          {!apiReady.length && <span className="muted" style={{ fontSize: '0.85rem' }}>Ajoute une source API (URL + conditions acceptées) pour explorer automatiquement.</span>}
+            : <button className="btn primary" disabled={!apiReady.length || !snap.canFetch} onClick={() => niche.runExploration().then(() => notify('Exploration terminée'), (e) => notify(e.message))}><Play size={16} /> Explorer maintenant</button>}
+          {snap.canFetch && !apiReady.length && <span className="muted" style={{ fontSize: '0.85rem' }}>Ajoute une source API (URL + conditions acceptées) pour explorer automatiquement.</span>}
         </div>
         {(ex.running || ex.done > 0) && (
           <div style={{ marginTop: 10 }}>
@@ -97,14 +98,14 @@ export function SourcesPanel({ snap, notify }: { snap: NicheSnapshot; notify: (m
                     <td className="num">{b.counts.actif}</td>
                     <td className="num">{b.rejected}</td>
                     <td className="muted" style={{ whiteSpace: 'nowrap' }}>{fmtD(b.from)} → {fmtD(b.to)}</td>
-                    <td><button className="icon-btn" aria-label="Supprimer cet import" onClick={() => confirm('Supprimer les observations de cet import ?') && niche.deleteBatch(b.id)}><Trash2 size={16} /></button></td>
+                    <td><button className="icon-btn" aria-label="Supprimer cet import" onClick={async () => (await ask('Supprimer les observations de cet import ?')) && niche.deleteBatch(b.id)}><Trash2 size={16} /></button></td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
         ) : <p className="muted">Aucun import pour l’instant.</p>}
-        {snap.obsCount > 0 && <button className="btn" style={{ marginTop: 10 }} onClick={() => confirm('Effacer toutes les observations importées (tes ventes restent) ?') && void niche.clearAll()}><Trash2 size={16} /> Tout effacer</button>}
+        {snap.obsCount > 0 && <button className="btn" style={{ marginTop: 10 }} onClick={async () => (await ask('Effacer toutes les observations importées (tes ventes restent) ?')) && void niche.clearAll()}><Trash2 size={16} /> Tout effacer</button>}
       </div>
     </>
   )
@@ -138,7 +139,7 @@ function SourceCard({ src, open, onToggle, snap, notify }: { src: DataSource; op
         <div className="toolbar" style={{ margin: 0 }}>
           <button className="btn" disabled={!src.termsAccepted} onClick={() => fileRef.current?.click()}><FileUp size={16} /> Importer un fichier</button>
           <button className="btn" onClick={onToggle}>{open ? 'Fermer' : 'Configurer'}</button>
-          <button className="icon-btn" aria-label="Supprimer la source" onClick={() => confirm(`Supprimer la source « ${src.name} » ? (ses imports restent)`) && niche.removeSource(src.id)}><Trash2 size={16} /></button>
+          <button className="icon-btn" aria-label="Supprimer la source" onClick={async () => (await ask(`Supprimer la source « ${src.name} » ? (ses imports restent)`)) && niche.removeSource(src.id)}><Trash2 size={16} /></button>
         </div>
         <input ref={fileRef} type="file" accept=".csv,.json,.tsv,.txt,.xlsx" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void onFile(f) }} />
       </div>
@@ -260,7 +261,7 @@ export function LearningPanel({ snap, notify }: { snap: NicheSnapshot; notify: (
 // ───────────────────────── Pistes IA ─────────────────────────
 export function HypothesesPanel({ snap, notify }: { snap: NicheSnapshot; notify: (m: string) => void }) {
   const [busy, setBusy] = useState(false)
-  const hasKey = !!getApiKey()
+  const hasKey = snap.aiReady
   return (
     <div className="card mb">
       <h2 style={{ display: 'flex', gap: 8, alignItems: 'center' }}><Lightbulb size={18} /> Pistes à explorer (IA)</h2>
@@ -272,7 +273,7 @@ export function HypothesesPanel({ snap, notify }: { snap: NicheSnapshot; notify:
         setBusy(true)
         try { notify(`${await niche.suggest()} nouvelle(s) piste(s)`) } catch (e) { notify(e instanceof Error ? e.message : String(e)) } finally { setBusy(false) }
       }}><Lightbulb size={16} /> {busy ? 'Analyse…' : 'Proposer des pistes'}</button>
-      {!hasKey && <span className="muted" style={{ marginLeft: 8, fontSize: '0.85rem' }}>Clé API Claude à saisir dans Fast Buy → Réglages.</span>}
+      {!hasKey && <span className="muted" style={{ marginLeft: 8, fontSize: '0.85rem' }}>{snap.canFetch ? 'Clé API Claude à saisir dans Fast Buy → Réglages.' : 'IA du compte Claude indisponible pour l’instant (accepte la demande d’autorisation de Claude).'}</span>}
       {snap.hypotheses.length > 0 && (
         <div className="nh-hypos">
           {snap.hypotheses.map((h) => {

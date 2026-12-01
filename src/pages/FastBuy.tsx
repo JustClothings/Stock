@@ -1,3 +1,4 @@
+import { ask } from '../lib/dialogs'
 import { useState } from 'react'
 import { Bell, BellOff, FlaskConical, Pause, Play, Radar, ShieldAlert, Trash2, Volume2 } from 'lucide-react'
 import type { AppData } from '../types'
@@ -6,6 +7,8 @@ import { BuyDialog, OpportunityCard } from '../components/fastbuy/OpportunityVie
 import { useTick } from '../components/fastbuy/helpers'
 import { AddListing, CriteriaPanel, PerfPanel, SettingsPanel, SourcesPanel } from '../components/fastbuy/FastBuyPanels'
 import { getApiKey } from '../fastbuy/apikey'
+import { isSite } from '../lib/site'
+import { siteAiReady } from '../fastbuy/ai-site'
 import { demoListings, demoReferences } from '../fastbuy/demo'
 import { computeStats, fmtMs } from '../fastbuy/metrics'
 import { audioReady, notificationPermission, unlockAudio } from '../fastbuy/notify'
@@ -54,13 +57,15 @@ export function FastBuy({ data, openKey, onOpenKey, onBought, notify }: {
     <>
       <div className={`card mb fb-status ${s.running ? 'on' : ''}`}>
         <div className="fb-status-main">
-          <button className={`btn ${s.running ? '' : 'primary'} fb-run`} onClick={() => { unlockAudio(); save({ ...s, running: !s.running }) }}>
+          {!isSite && <button className={`btn ${s.running ? '' : 'primary'} fb-run`} onClick={() => { unlockAudio(); save({ ...s, running: !s.running }) }}>
             {s.running ? <Pause size={18} /> : <Play size={18} />} {s.running ? 'Arrêter la surveillance' : 'Démarrer la surveillance'}
-          </button>
+          </button>}
           <div className="fb-status-txt">
-            <b>{s.running ? <><Radar size={15} className="fb-pulse" /> Surveillance active</> : 'Surveillance arrêtée'}</b>
+            <b>{isSite ? <><Radar size={15} className="fb-pulse" /> Site privé · analyse instantanée</> : s.running ? <><Radar size={15} className="fb-pulse" /> Surveillance active</> : 'Surveillance arrêtée'}</b>
             <span className="muted">
-              {activeFeeds} flux · {s.profiles.filter((p) => p.enabled).length} recherche(s) · IA {getApiKey() ? (s.autoAi ? 'auto' : 'à la demande') : 'non configurée'} · file {snap.queue.pending + snap.queue.running}
+              {isSite
+                ? `${s.profiles.filter((p) => p.enabled).length} recherche(s) · IA via ton compte Claude${siteAiReady() ? '' : ' (indisponible)'} · file ${snap.queue.pending + snap.queue.running}`
+                : `${activeFeeds} flux · ${s.profiles.filter((p) => p.enabled).length} recherche(s) · IA ${getApiKey() ? (s.autoAi ? 'auto' : 'à la demande') : 'non configurée'} · file ${snap.queue.pending + snap.queue.running}`}
             </span>
           </div>
         </div>
@@ -70,9 +75,9 @@ export function FastBuy({ data, openKey, onOpenKey, onBought, notify }: {
           <div><span className="muted">Délai max</span><b>{fmtMs(s.maxProcessingMs)}</b></div>
         </div>
         <div className="toolbar" style={{ marginBottom: 0 }}>
-          <button className="btn" onClick={() => setTab('reglages')} title="Notifications">
+          {!isSite && <button className="btn" onClick={() => setTab('reglages')} title="Notifications">
             {perm === 'granted' ? <Bell size={16} /> : <BellOff size={16} />} {perm === 'granted' ? 'Notifs OK' : 'Notifs à autoriser'}
-          </button>
+          </button>}
           <button className="btn" onClick={() => { unlockAudio(); force((x) => x + 1) }}><Volume2 size={16} /> {audioReady() ? 'Son actif' : 'Activer le son'}</button>
           <button className="btn" onClick={() => {
             unlockAudio()
@@ -100,7 +105,7 @@ export function FastBuy({ data, openKey, onOpenKey, onBought, notify }: {
               ['hors', `Hors critères ${count('hors')}`],
               ['historique', `Historique ${count('historique')}`],
             ]} />
-            {filter === 'historique' && count('historique') > 0 && <button className="btn" onClick={() => confirm('Effacer l’historique ?') && engine.clearHistory()}><Trash2 size={16} /> Effacer</button>}
+            {filter === 'historique' && count('historique') > 0 && <button className="btn" onClick={() => void ask('Effacer l’historique ?').then((ok) => ok && engine.clearHistory())}><Trash2 size={16} /> Effacer</button>}
           </div>
           {list.length ? (
             <div className="fb-grid">{list.map((o) => <OpportunityCard key={o.key} o={o} onOpen={() => onOpenKey(o.key)} />)}</div>

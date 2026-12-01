@@ -1,4 +1,7 @@
-import { useRef, useState } from 'react'
+import { ask, say } from '../lib/dialogs'
+import { useRef, useState, useSyncExternalStore } from 'react'
+import { isSite } from '../lib/site'
+import { cloudState, subscribeCloud } from '../lib/cloud'
 import { Database, Download, FileSpreadsheet, Plus, RefreshCw, Trash2, Upload } from 'lucide-react'
 import type { AppData, Settings } from '../types'
 import { demoData } from '../lib/demo'
@@ -22,21 +25,38 @@ export function SettingsPage({ data, sheet, onSettings, onReplace, notify }: { d
     try {
       const parsed = JSON.parse(await f.text())
       if (!isAppData(parsed)) throw new Error()
-      if (confirm(`Remplacer les données actuelles par ${parsed.products.length} articles et ${parsed.expenses.length} dépenses ?`))
+      if (await ask(`Remplacer les données actuelles par ${parsed.products.length} articles et ${parsed.expenses.length} dépenses ?`))
         onReplace({ ...parsed, settings: { ...DEFAULT_SETTINGS, ...parsed.settings } })
     } catch {
-      alert('Fichier invalide : utilise une sauvegarde exportée depuis cette application.')
+      void say('Fichier invalide : utilise une sauvegarde exportée depuis cette application.')
     }
   }
 
   const connect = async () => {
-    if (!parseSheetUrl(url)) return alert('Colle le lien complet de ta feuille Google Sheets.')
+    if (!parseSheetUrl(url)) return void say('Colle le lien complet de ta feuille Google Sheets.')
     if (await sheet.sync(url)) onSettings({ ...data.settings, sheetUrl: url })
   }
 
+  const cloud = useSyncExternalStore(subscribeCloud, cloudState)
+
   return (
     <>
-    <PrivateAccess notify={notify} />
+    {!isSite && <PrivateAccess notify={notify} />}
+    {isSite && (
+      <div className={`card mb ${cloud.status === 'erreur' ? 'notice-bad' : ''}`}>
+        <h2 style={{ display: 'flex', gap: 8, alignItems: 'center' }}><Database size={18} /> Sauvegarde privée : {cloud.status}</h2>
+        <p className="sub" style={{ marginBottom: 0 }}>
+          Tes données sont enregistrées dans ton espace personnel de ce site : toi seul y as accès, et elles sont synchronisées
+          entre tes appareils connectés à ton compte Claude. {cloud.detail}
+        </p>
+      </div>
+    )}
+    {isSite ? (
+      <div className="card mb">
+        <h2 style={{ display: 'flex', gap: 8, alignItems: 'center' }}><FileSpreadsheet size={18} /> Google Sheets</h2>
+        <p className="sub" style={{ marginBottom: 0 }}>La synchronisation Google Sheets n’est disponible que dans la version application (le site privé bloque les connexions externes). Les articles déjà importés restent affichés.</p>
+      </div>
+    ) : (
     <div className="card mb">
       <h2 style={{ display: 'flex', gap: 8, alignItems: 'center' }}><FileSpreadsheet size={18} /> Synchronisation Google Sheets</h2>
       <p className="sub">
@@ -50,8 +70,8 @@ export function SettingsPage({ data, sheet, onSettings, onReplace, notify }: { d
           <RefreshCw size={16} className={sheet.syncing ? 'spin' : ''} /> {data.settings.sheetUrl ? 'Synchroniser' : 'Connecter'}
         </button>
         {data.settings.sheetUrl && (
-          <button className="btn danger" onClick={() => {
-            if (!confirm('Déconnecter la feuille ? Les sacs importés seront retirés de l\'app (la feuille n\'est pas modifiée).')) return
+          <button className="btn danger" onClick={async () => {
+            if (!(await ask('Déconnecter la feuille ? Les sacs importés seront retirés de l\'app (la feuille n\'est pas modifiée).'))) return
             onReplace({ ...data, products: data.products.filter((p) => p.origin !== 'sheet'), settings: { ...data.settings, sheetUrl: '', lastSync: '', lastSyncSummary: '' } })
             setUrl('')
           }}>Déconnecter</button>
@@ -68,6 +88,7 @@ export function SettingsPage({ data, sheet, onSettings, onReplace, notify }: { d
       )}
       <p className="sub" style={{ marginTop: 10, marginBottom: 0 }}>La feuille doit être partagée en « Tous les utilisateurs disposant du lien » (lecture seule suffit).</p>
     </div>
+    )}
     <div className="grid cols-2e">
       <div className="card">
         <h2>Général</h2>
@@ -94,7 +115,7 @@ export function SettingsPage({ data, sheet, onSettings, onReplace, notify }: { d
         </div>
 
         <h2 style={{ marginTop: 24 }}>Données</h2>
-        <p className="sub">Tout est enregistré dans ce navigateur. Exporte régulièrement une sauvegarde.</p>
+        <p className="sub">{isSite ? 'Sauvegarde privée en ligne active. Tu peux aussi exporter une copie.' : 'Tout est enregistré dans ce navigateur. Exporte régulièrement une sauvegarde.'}</p>
         <div className="toolbar">
           <button className="btn" onClick={() => download(`sauvegarde-achat-revente-${stamp}.json`, JSON.stringify(data, null, 2), 'application/json')}><Download size={16} /> Sauvegarde JSON</button>
           <button className="btn" onClick={() => fileRef.current?.click()}><Upload size={16} /> Restaurer</button>
@@ -102,8 +123,8 @@ export function SettingsPage({ data, sheet, onSettings, onReplace, notify }: { d
           <input ref={fileRef} type="file" accept="application/json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) importJson(f); e.target.value = '' }} />
         </div>
         <div className="toolbar">
-          <button className="btn" onClick={() => confirm('Charger les données de démo ? Les données actuelles seront remplacées.') && onReplace({ ...data, ...demoData() })}><Database size={16} /> Données de démo</button>
-          <button className="btn danger" onClick={() => confirm('Tout effacer définitivement ?') && onReplace({ version: 1, products: [], expenses: [], settings: s })}><Trash2 size={16} /> Tout effacer</button>
+          <button className="btn" onClick={() => void ask('Charger les données de démo ? Les données actuelles seront remplacées.').then((ok) => ok && onReplace({ ...data, ...demoData() }))}><Database size={16} /> Données de démo</button>
+          <button className="btn danger" onClick={() => void ask('Tout effacer définitivement ?').then((ok) => ok && onReplace({ version: 1, products: [], expenses: [], settings: s }))}><Trash2 size={16} /> Tout effacer</button>
         </div>
       </div>
 
