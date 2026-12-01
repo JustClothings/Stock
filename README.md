@@ -32,7 +32,48 @@ seuil de stock dormant, objectif mensuel, sauvegarde/restauration JSON, données
 prix de vente rempli (ou statut « Vendu ») → vendu, sinon → en cours d'achat. Colonnes reconnues : Référence / Modèle, Photo,
 Date d'Achat, Prix d'Achat, Frais, Date de Vente, Prix de Vente, Statut. La feuille fait foi pour ces champs.
 
+**Vinted AI Fast Buy** (onglet *Fast Buy*) : repérer vite les bonnes affaires, en vérifier l'authenticité et la rentabilité,
+puis rejoindre en un clic le parcours d'achat **officiel** de Vinted. Détails plus bas.
+
 Mode clair / sombre, interface responsive avec barre de navigation mobile, fonctionne hors-ligne (PWA).
+
+## Vinted AI Fast Buy
+
+**Chaîne de traitement** (`src/fastbuy/`) : source → déduplication → analyse préliminaire locale (< 1 ms, sans réseau)
+→ file prioritaire d'analyses IA (asynchrone, concurrence réglable) → notification → récapitulatif → validation humaine → annonce officielle Vinted.
+
+- **Critères** : plusieurs recherches (marques, modèles, tailles, catégories, états, prix max, mots-clés, mots exclus,
+  bénéfice minimum en € et marge minimum en %).
+- **Analyse préliminaire** : coût total (prix + protection acheteur + port), prix de revente de référence (cache alimenté par
+  tes références et l'historique de tes ventes), marge, score d'authenticité heuristique (mots suspects, prix anormalement bas,
+  photos, vendeur, marques très contrefaites), verdict et priorité.
+- **Analyse IA (Claude)** : identification produit/marque/modèle, examen des photos, risque de contrefaçon, cohérence du prix,
+  estimation de revente, résumé. Rapide et automatique, ou **approfondie à la demande** (points à contrôler, questions au vendeur).
+  Clé API Anthropic à saisir dans *Fast Buy → Réglages* (stockée dans le navigateur, exclue des sauvegardes). Le SDK n'est chargé qu'à la première analyse.
+- **Délai maximal de traitement** configurable : si l'IA n'a pas fini à temps, la notification part avec l'analyse préliminaire
+  et l'IA la met à jour ensuite. Onglet *Performances* : médiane / 95e centile de chaque étape et taux de respect du délai.
+- **Notifications** : système (avec image, priorité, lien direct vers le récapitulatif), sons distincts opportunité / urgente /
+  risque de contrefaçon, vibration, bannière dans l'app. Option « garder l'écran allumé ».
+- **Achat** : « ACHETER MAINTENANT » ouvre le récapitulatif ; « VALIDER L'ACHAT » (case à cocher obligatoire, deuxième case si
+  risque de contrefaçon) ouvre **la page officielle de l'annonce** sur Vinted. Tu y cliques toi-même sur *Acheter*, vérifies le
+  montant et confirmes le paiement. Au retour, « J'ai acheté » crée l'article dans le stock (statut « En cours d'achat »).
+
+**Ce que le module ne fait jamais** : passer commande, accéder à un moyen de paiement, stocker des données bancaires,
+valider un paiement ou une authentification bancaire, interroger Vinted automatiquement.
+
+**Sources d'annonces (autorisées uniquement)** : Vinted ne propose pas d'API publique de recherche et ses conditions interdisent la
+collecte automatisée ; l'app n'interroge donc jamais Vinted et refuse une URL Vinted comme flux. Les annonces arrivent par :
+1. les alertes officielles de Vinted (recherches enregistrées) puis **Partager → Achat-Revente** (Android, app installée ;
+   `share_target` du manifeste) ou lien collé dans « Analyser une annonce » (avec prix et captures d'écran possibles) ;
+2. sur iPhone, un Raccourci qui ouvre `https://<app>/?share_url=<lien>` ;
+3. un **flux JSON autorisé** (ton serveur, un partenaire…) interrogé toutes les N secondes (15 s minimum), avec ETag/304,
+   respect de `Retry-After` et ralentissement automatique en cas d'erreur. Format : tableau ou `{ "items": [...] }` avec
+   `id, url, title, description, brand, model, size, category, condition, price, shipping, photos, seller { login, rating, reviews }, created_at, is_sold`.
+   Le serveur doit autoriser le CORS.
+
+**Limites** : sans serveur de push, la surveillance et les notifications fonctionnent tant que l'app est ouverte (premier plan
+ou arrière-plan récent) ; sur iPhone, installer l'app sur l'écran d'accueil (iOS 16.4+). Les scores sont des aides à la
+décision, pas une authentification certifiée.
 
 ## Données
 
@@ -45,6 +86,7 @@ Pense à exporter régulièrement une sauvegarde JSON depuis *Réglages* (et pou
 npm install
 npm run dev      # http://localhost:5173
 npm run build    # build de production dans dist/
+npm test         # tests du module Fast Buy (Vitest)
 ```
 
 ## Mise en ligne (GitHub Pages)
@@ -57,4 +99,4 @@ Le workflow `.github/workflows/deploy.yml` publie automatiquement l'application 
 
 ## Stack
 
-React 19, TypeScript, Vite, Recharts, lucide-react.
+React 19, TypeScript, Vite, Recharts, lucide-react, SDK Anthropic (Claude) + Zod pour l'analyse IA, Vitest.
