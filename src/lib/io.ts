@@ -1,8 +1,23 @@
 import type { AppData, Product } from '../types'
 import { STATUS_LABELS } from '../types'
 import { cost, profit } from './calc'
+import { capability, isSite } from './site'
+import { say } from './dialogs'
 
-export function download(filename: string, content: string, type: string) {
+type Downloads = { save: (r: { filename: string; data: string }) => Promise<unknown> }
+
+export async function download(filename: string, content: string, type: string) {
+  if (isSite) {
+    const d = await capability<Downloads>('downloads')
+    if (!d) return say('Le téléchargement n’est pas disponible ici.')
+    try {
+      await d.save({ filename, data: content })
+    } catch (e) {
+      const code = (e as { code?: string }).code
+      if (code !== 'declined') void say(`Téléchargement impossible (${code ?? 'erreur'}).`)
+    }
+    return
+  }
   const blob = new Blob([content], { type })
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')

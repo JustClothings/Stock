@@ -1,3 +1,4 @@
+import { ask } from '../../lib/dialogs'
 import { useRef, useState } from 'react'
 import { Bell, Camera, Copy, KeyRound, Play, Plus, RefreshCw, Trash2, Volume2, Zap } from 'lucide-react'
 import { CONDITIONS, type Platform } from '../../types'
@@ -12,6 +13,7 @@ import { MIN_FEED_INTERVAL_SEC, listingFromShare, validateFeedUrl } from '../../
 import { PRIORITY_LABELS, PRIORITY_ORDER, SOUND_LABELS, type FastBuySettings, type Listing, type NotifySettings, type Priority, type SearchProfile, type SoundKind } from '../../fastbuy/types'
 import { downscaleImage, engine } from '../../fastbuy/useFastBuy'
 import { Field } from '../ui'
+import { isSite } from '../../lib/site'
 
 const num = (v: string) => (v === '' ? 0 : Number(v.replace(',', '.')) || 0)
 
@@ -49,7 +51,9 @@ export function AddListing({ categories, onAdded }: { categories: string[]; onAd
   return (
     <div className="card mb">
       <h2 style={{ display: 'flex', gap: 8, alignItems: 'center' }}><Zap size={18} /> Analyser une annonce</h2>
-      <p className="sub">Depuis l’app Vinted : <b>Partager → Achat-Revente</b> (Android) ou copie le lien et colle-le ici. Plus tu donnes d’infos (prix, photos), plus l’analyse est fiable.</p>
+      <p className="sub">{isSite
+        ? <>Dans l’app Vinted : <b>Partager → Copier le lien</b>, colle-le ici avec le prix, et ajoute des captures d’écran des photos pour que l’IA vérifie l’authenticité.</>
+        : <>Depuis l’app Vinted : <b>Partager → Achat-Revente</b> (Android) ou copie le lien et colle-le ici. Plus tu donnes d’infos (prix, photos), plus l’analyse est fiable.</>}</p>
       <div className="toolbar">
         <input className="input" style={{ flex: 1, minWidth: 220 }} placeholder="https://www.vinted.fr/items/…" value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && submit()} />
         <input className="input" style={{ width: 110 }} inputMode="decimal" placeholder="Prix €" value={f.price} onChange={(e) => set('price', e.target.value)} />
@@ -94,7 +98,7 @@ export function CriteriaPanel({ s, onChange, categories, refCount }: { s: FastBu
             <input className="input" style={{ flex: 1, fontWeight: 600 }} value={p.name} onChange={(e) => setProfile(p.id, { name: e.target.value })} />
             <label className="fb-switch"><input type="checkbox" checked={p.enabled} onChange={(e) => setProfile(p.id, { enabled: e.target.checked })} /> Active</label>
             <button className="icon-btn" aria-label="Dupliquer" onClick={() => onChange({ ...s, profiles: [...s.profiles, { ...p, id: uid(), name: `${p.name} (copie)` }] })}><Copy size={16} /></button>
-            <button className="icon-btn" aria-label="Supprimer" onClick={() => confirm(`Supprimer « ${p.name} » ?`) && onChange({ ...s, profiles: s.profiles.filter((x) => x.id !== p.id) })}><Trash2 size={16} /></button>
+            <button className="icon-btn" aria-label="Supprimer" onClick={() => void ask(`Supprimer « ${p.name} » ?`).then((ok) => ok && onChange({ ...s, profiles: s.profiles.filter((x) => x.id !== p.id) }))}><Trash2 size={16} /></button>
           </div>
           <div className="form-grid">
             <Field label="Marques (séparées par des virgules)" className="two"><ListInput value={p.brands} onChange={(v) => setProfile(p.id, { brands: v })} placeholder="Toutes" /></Field>
@@ -150,7 +154,28 @@ export function CriteriaPanel({ s, onChange, categories, refCount }: { s: FastBu
 }
 
 // ───────────────────────── Sources ─────────────────────────
-export function SourcesPanel({ s, snap, onChange }: { s: FastBuySettings; snap: Snapshot; onChange: (s: FastBuySettings) => void }) {
+export function SourcesPanel(props: { s: FastBuySettings; snap: Snapshot; onChange: (s: FastBuySettings) => void }) {
+  return isSite ? <SiteSources /> : <FeedSources {...props} />
+}
+
+function SiteSources() {
+  return (
+    <div className="card mb">
+      <h2>Sources autorisées</h2>
+      <p className="sub">
+        Vinted ne propose pas d’API publique de recherche et ses conditions interdisent la collecte automatisée : l’application
+        n’interroge jamais Vinted et ne contourne aucune protection.
+      </p>
+      <ol className="fb-steps">
+        <li>Enregistre tes recherches dans l’app Vinted et active ses notifications : ce sont les alertes officielles, les plus rapides.</li>
+        <li>Quand une annonce t’intéresse : <b>Partager → Copier le lien</b>, puis colle-le dans « Analyser une annonce » (onglet Annonces), avec le prix et des captures des photos.</li>
+        <li>Le site privé ne peut pas recevoir de flux automatique (les connexions externes y sont bloquées). Pour un flux JSON autorisé, utilise la version application.</li>
+      </ol>
+    </div>
+  )
+}
+
+function FeedSources({ s, snap, onChange }: { s: FastBuySettings; snap: Snapshot; onChange: (s: FastBuySettings) => void }) {
   const [name, setName] = useState('')
   const [url, setUrl] = useState('')
   const [err, setErr] = useState<string | null>(null)
@@ -241,7 +266,7 @@ export function PerfPanel({ s, snap, onChange }: { s: FastBuySettings; snap: Sna
           </table>
         </div>
         <p className="sub" style={{ marginTop: 10 }}>« Publication → notification » n’est mesuré que si la source fournit la date de publication. Mesures conservées : 500 dernières.</p>
-        <button className="btn" onClick={() => confirm('Effacer les mesures ?') && engine.clearSamples()}><Trash2 size={16} /> Effacer les mesures</button>
+        <button className="btn" onClick={() => void ask('Effacer les mesures ?').then((ok) => ok && engine.clearSamples())}><Trash2 size={16} /> Effacer les mesures</button>
       </div>
     </>
   )
@@ -268,12 +293,15 @@ export function SettingsPanel({ s, onChange, platforms }: { s: FastBuySettings; 
     <div className="grid cols-2e">
       <div className="card">
         <h2 style={{ display: 'flex', gap: 8, alignItems: 'center' }}><KeyRound size={18} /> Analyse IA (Claude)</h2>
-        <p className="sub">Ta clé API reste dans ce navigateur (jamais dans les sauvegardes) et n’est envoyée qu’à api.anthropic.com. Les annonces et leurs photos sont envoyées à Claude pour l’analyse.</p>
+        <p className="sub">{isSite
+          ? 'Dans le site privé, l’analyse utilise ton propre compte Claude : aucune clé API. Claude te demande ton accord à la première analyse. L’analyse rapide démarre quand tu ajoutes une annonce ; l’approfondie, à la demande.'
+          : 'Ta clé API reste dans ce navigateur (jamais dans les sauvegardes) et n’est envoyée qu’à api.anthropic.com. Les annonces et leurs photos sont envoyées à Claude pour l’analyse.'}</p>
         <div className="form-grid" style={{ gridTemplateColumns: '1fr 1fr' }}>
-          <Field label="Clé API Anthropic" className="full">
+          {!isSite && <><Field label="Clé API Anthropic" className="full">
             <input className="input" type="password" autoComplete="off" placeholder="sk-ant-…" value={key} onChange={(e) => setKey(e.target.value)} onBlur={() => { if (!key.startsWith('••')) { setApiKey(key); setKey(key ? '••••••••' + key.trim().slice(-4) : '') } }} />
           </Field>
           <Field label="Modèle"><input className="input" value={s.aiModel} onChange={(e) => set('aiModel', e.target.value.trim() || DEFAULT_AI_MODEL)} /></Field>
+          </>}
           <Field label="Analyses IA en parallèle"><input className="input" type="number" min={1} max={8} value={s.concurrency} onChange={(e) => set('concurrency', Math.min(8, Math.max(1, Number(e.target.value) || 1)))} /></Field>
           <label className="fb-switch full"><input type="checkbox" checked={s.autoAi} onChange={(e) => set('autoAi', e.target.checked)} /> Analyse IA rapide automatique des annonces qui passent les critères</label>
         </div>
@@ -297,14 +325,13 @@ export function SettingsPanel({ s, onChange, platforms }: { s: FastBuySettings; 
 
       <div className="card">
         <h2 style={{ display: 'flex', gap: 8, alignItems: 'center' }}><Bell size={18} /> Notifications</h2>
-        <p className="sub">
-          Sans serveur de push, les alertes arrivent tant que l’app est ouverte (y compris en arrière-plan récent).
-          Sur iPhone : installe l’app sur l’écran d’accueil (iOS 16.4+) puis autorise les notifications.
-        </p>
+        <p className="sub">{isSite
+          ? 'Dans le site privé, les alertes s’affichent dans la page avec un son (les notifications système n’y sont pas disponibles).'
+          : 'Sans serveur de push, les alertes arrivent tant que l’app est ouverte (y compris en arrière-plan récent). Sur iPhone : installe l’app sur l’écran d’accueil (iOS 16.4+) puis autorise les notifications.'}</p>
         <div className="toolbar">
-          <button className="btn" onClick={async () => setPerm(await requestNotificationPermission())} disabled={perm === 'granted'}>
+          {!isSite && <button className="btn" onClick={async () => setPerm(await requestNotificationPermission())} disabled={perm === 'granted'}>
             <Bell size={16} /> {perm === 'granted' ? 'Notifications autorisées' : perm === 'denied' ? 'Bloquées (réglages du navigateur)' : 'Autoriser les notifications'}
-          </button>
+          </button>}
           <button className="btn" onClick={() => { unlockAudio(); playSound(s.notify.soundOpportunity, s.notify.volume) }}><Volume2 size={16} /> Activer / tester le son</button>
         </div>
         <div className="form-grid" style={{ gridTemplateColumns: '1fr 1fr' }}>

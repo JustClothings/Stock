@@ -15,6 +15,7 @@ import { listingFromShare } from './fastbuy/sources'
 import { notificationText } from './fastbuy/notify'
 import type { Listing, Opportunity } from './fastbuy/types'
 import { today } from './lib/format'
+import { isSite } from './lib/site'
 
 type Page = 'dashboard' | 'fastbuy' | 'stock' | 'ventes' | 'depenses' | 'reglages'
 const NAV: { id: Page; label: string; icon: typeof Package; title: string; desc: string }[] = [
@@ -90,6 +91,7 @@ export default function App() {
     return () => document.removeEventListener('visibilitychange', onVisible)
   }, [fb.opps])
   useEffect(() => {
+    if (isSite) return // le visualiseur Claude gère le thème clair / sombre
     if (theme) document.documentElement.dataset.theme = theme
     else delete document.documentElement.dataset.theme
     localStorage.setItem('theme', theme)
@@ -100,7 +102,7 @@ export default function App() {
   // resynchronise quand on revient dans l'app (iPhone : l'app reste en mémoire)
   useEffect(() => {
     const onVisible = () => {
-      if (document.visibilityState !== 'visible' || !data.settings.sheetUrl) return
+      if (document.visibilityState !== 'visible' || !data.settings.sheetUrl || isSite) return
       const last = data.settings.lastSync ? Date.parse(data.settings.lastSync) : 0
       if (Date.now() - last > 60_000) void sheet.sync()
     }
@@ -151,7 +153,7 @@ export default function App() {
           <button key={id} className={`nav-btn ${page === id ? 'active' : ''}`} onClick={() => go(id)}><Icon size={18} />{label}</button>
         ))}
         <div className="spacer" />
-        <button className="nav-btn" onClick={() => setTheme(isDark ? 'light' : 'dark')}>{isDark ? <Sun size={18} /> : <Moon size={18} />}{isDark ? 'Mode clair' : 'Mode sombre'}</button>
+        {!isSite && <button className="nav-btn" onClick={() => setTheme(isDark ? 'light' : 'dark')}>{isDark ? <Sun size={18} /> : <Moon size={18} />}{isDark ? 'Mode clair' : 'Mode sombre'}</button>}
       </aside>
 
       <main className="main">
@@ -161,15 +163,15 @@ export default function App() {
             <p>{current.desc}</p>
           </div>
           <div className="head-actions">
-            {data.settings.sheetUrl && (
+            {data.settings.sheetUrl && !isSite && (
               <button className="btn icon-sm" onClick={manualSync} disabled={sheet.syncing} aria-label="Synchroniser" title={sheet.error || data.settings.lastSyncSummary}>
                 <RefreshCw size={18} className={sheet.syncing ? 'spin' : ''} />
                 <span className="hide-sm">{sheet.syncing ? 'Synchro…' : 'Synchroniser'}</span>
               </button>
             )}
-            <button className="btn icon-sm show-sm" onClick={() => setTheme(isDark ? 'light' : 'dark')} aria-label={isDark ? 'Mode clair' : 'Mode sombre'}>
+            {!isSite && <button className="btn icon-sm show-sm" onClick={() => setTheme(isDark ? 'light' : 'dark')} aria-label={isDark ? 'Mode clair' : 'Mode sombre'}>
               {isDark ? <Sun size={18} /> : <Moon size={18} />}
-            </button>
+            </button>}
             {page !== 'stock' && (
               <button className="btn primary hide-sm" onClick={() => setEditing(newProduct(nextSku))}><Plus size={16} /> Nouvel achat</button>
             )}

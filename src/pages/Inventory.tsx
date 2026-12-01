@@ -1,3 +1,4 @@
+import { ask } from '../lib/dialogs'
 import { useMemo, useState } from 'react'
 import { ArrowDown, ArrowUp, Check, Copy, Download, ImageOff, Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import type { AppData, Product, Status } from '../types'
@@ -180,7 +181,7 @@ export function Inventory({ data, onNew, onEdit, onSell, onSave, onDelete }: {
                           {!sold && <button className="icon-btn" title="Marquer vendu" aria-label="Marquer vendu" onClick={() => onSell(p)}><Check size={16} /></button>}
                           <button className="icon-btn" title="Modifier" aria-label="Modifier" onClick={() => onEdit(p)}><Pencil size={16} /></button>
                           <button className="icon-btn" title="Dupliquer" aria-label="Dupliquer" onClick={() => duplicate(p)}><Copy size={16} /></button>
-                          <button className="icon-btn" title="Supprimer" aria-label="Supprimer" onClick={() => confirm(`Supprimer « ${p.name} » ?`) && onDelete(p.id)}><Trash2 size={16} /></button>
+                          <button className="icon-btn" title="Supprimer" aria-label="Supprimer" onClick={() => void ask(`Supprimer « ${p.name} » ?`).then((ok) => ok && onDelete(p.id))}><Trash2 size={16} /></button>
                         </div>
                       </td>
                     </tr>

@@ -1,3 +1,4 @@
+import { ask, say } from '../lib/dialogs'
 import { useMemo, useState } from 'react'
 import { Plus, Trash2, Wallet } from 'lucide-react'
 import type { AppData, Expense } from '../types'
@@ -16,7 +17,7 @@ export function Expenses({ data, onSave, onDelete }: { data: AppData; onSave: (e
   const total = data.expenses.reduce((s, e) => s + e.amount, 0)
 
   const add = () => {
-    if (!draft.label.trim() || !draft.amount) return alert('Renseigne un libellé et un montant.')
+    if (!draft.label.trim() || !draft.amount) return void say('Renseigne un libellé et un montant.')
     onSave({ ...draft, label: draft.label.trim() })
     setDraft({ ...draft, id: uid(), label: '', amount: 0 })
   }
@@ -55,7 +56,7 @@ export function Expenses({ data, onSave, onDelete }: { data: AppData; onSave: (e
                     </div>
                     <div className="m-num"><div>{money(e.amount)}</div></div>
                   </div>
-                  <button className="m-sell muted" aria-label={`Supprimer ${e.label}`} onClick={() => confirm(`Supprimer « ${e.label} » ?`) && onDelete(e.id)}><Trash2 size={17} /></button>
+                  <button className="m-sell muted" aria-label={`Supprimer ${e.label}`} onClick={() => void ask(`Supprimer « ${e.label} » ?`).then((ok) => ok && onDelete(e.id))}><Trash2 size={17} /></button>
                 </div>
               ))}
             </div>
