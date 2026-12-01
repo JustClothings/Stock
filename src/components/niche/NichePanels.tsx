@@ -15,7 +15,7 @@ const num = (v: string) => (v === '' ? 0 : Number(v.replace(',', '.')) || 0)
 const FIELD_LABELS: Record<MappableField, string> = {
   itemId: 'Identifiant', url: 'URL', title: 'Titre', brand: 'Marque', category: 'Catégorie', subcategory: 'Sous-catégorie', condition: 'État', size: 'Taille',
   price: 'Prix', currency: 'Devise', status: 'Statut', listedAt: 'Date de mise en ligne', soldAt: 'Date de vente', lastSeenAt: 'Date d’observation',
-  market: 'Pays / marché', photos: 'Photos', photoCount: 'Nombre de photos', favourites: 'Favoris (affichés, jamais comptés comme ventes)',
+  market: 'Pays / marché', platform: 'Plateforme (Vinted, Leboncoin…)', photos: 'Photos', photoCount: 'Nombre de photos', favourites: 'Favoris (affichés, jamais comptés comme ventes)',
 }
 
 function ListInput({ value, onChange, placeholder, rows }: { value: string[]; onChange: (v: string[]) => void; placeholder?: string; rows?: number }) {

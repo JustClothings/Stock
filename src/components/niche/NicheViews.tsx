@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { AlertTriangle, Camera, CheckCircle2, Eye, ExternalLink, ImageOff, Star, XCircle, Zap } from 'lucide-react'
+import { AlertTriangle, Camera, CheckCircle2, Copy, Eye, ExternalLink, ImageOff, Rocket, ShoppingCart, Star, XCircle } from 'lucide-react'
 import { ChartTip, Modal, useIsMobile } from '../ui'
 import { eur, fmtD, scoreColor } from './format'
 import { isSite } from '../../lib/site'
-import { niche, sendToFastBuy } from '../../niche/useNiche'
+import { niche } from '../../niche/useNiche'
 import type { NicheSnapshot } from '../../niche/engine'
 import { PART_LABELS } from '../../niche/scoring'
 import { DAY } from '../../niche/stats'
@@ -51,7 +51,7 @@ export function NicheRow({ r, onOpen, extra }: { r: NicheResult; onOpen: () => v
         <span className="nh-nums">
           <span><small>Ventes 7/30/90 j</small>{f.sold7} / {f.sold30} / {f.sold90}</span>
           <span><small>Prix vendu médian</small>{eur(f.soldPrice?.median)}</span>
-          <span><small>Achat visé</small>{eur(r.profit.buyPrice)}</span>
+          <span><small>Achat max</small><b>{eur(r.maxBuy)}</b></span>
           <span><small>Net prudent</small><b className={r.profit.net !== null && r.profit.net > 0 ? 'pos' : r.profit.net !== null ? 'neg' : ''}>{eur(r.profit.net)}</b></span>
           <span><small>Délai médian</small>{f.medianDaysToSell === null ? '—' : `${f.medianDaysToSell} j`}</span>
           <span><small>Annonces actives</small>{f.activePrice ? f.active : 'n. m.'}</span>
@@ -129,7 +129,7 @@ export function NicheDetail({ r, snap, onClose, notify }: { r: NicheResult; snap
       <div className="toolbar" style={{ margin: 0, width: '100%' }}>
         <button className="btn" onClick={() => { niche.follow(r.key, !followed); notify(followed ? 'Niche retirée du suivi' : 'Niche suivie : elle restera dans les calculs') }}><Star size={16} /> {followed ? 'Ne plus suivre' : 'Suivre'}</button>
         <button className="btn" disabled={!listings.some((l) => l.photos.length)} onClick={() => void niche.analyzePhotos(listings.map((l) => l.id), true)}><Camera size={16} /> Analyser les photos</button>
-        <button className="btn primary" onClick={() => notify(sendToFastBuy(r, snap.settings))}><Zap size={16} /> Surveiller dans Fast Buy</button>
+        <button className="btn primary" onClick={() => navigator.clipboard?.writeText(buySheet(r)).then(() => notify('Fiche d’achat copiée'), () => notify('Copie impossible ici'))}><Copy size={16} /> Copier la fiche d’achat</button>
       </div>
     }>
       <div className="nh-detail-head">
@@ -140,6 +140,8 @@ export function NicheDetail({ r, snap, onClose, notify }: { r: NicheResult; snap
         </div>
       </div>
       <p className="notice">L’indice classe les niches selon les données observées ; ce n’est pas une probabilité de vente. La confiance ({Math.round(r.confidence * 100)} %) dépend de la taille de l’échantillon et de la période couverte. Sources : {providers.join(', ') || '—'}.</p>
+
+      <BuyBlock r={r} />
 
       <h3 className="nh-h3">Ventes en France</h3>
       <div className="nh-kpis">
@@ -267,6 +269,63 @@ export function ListingTile({ o, snap, resale, net }: { o: Observation; snap: Ni
         {ph && ph.visibleDefects.length > 0 && <span className="neg nh-small">Défauts : {ph.visibleDefects.join(', ')}</span>}
         {ph && ph.missingDetails.length > 0 && <span className="muted nh-small">Manque : {ph.missingDetails.join(', ')}</span>}
         {o.url && <a className="fb-link" href={o.url} target="_blank" rel="noreferrer"><ExternalLink size={14} /> Voir l’annonce</a>}
+      </div>
+    </div>
+  )
+}
+
+/** Texte prêt à coller (notes, message) : quoi acheter, à combien maximum, où et comment. */
+export function buySheet(r: NicheResult): string {
+  const best = r.channels.find((c) => c.gap !== null)
+  return [
+    `NICHE : ${r.key.label} (${r.key.category || 'toutes catégories'})`,
+    `Prix d’achat MAX : ${r.maxBuy === null ? 'non mesurable' : `${r.maxBuy} €`} · revente prudente ${eur(r.profit.resalePrudent)} · ventes confirmées 30 j : ${r.fr.sold30}`,
+    best ? `Où : ${best.label} (Q1 annonces ${eur(best.activeQ1)})` : '',
+    ...r.tactics.map((t) => `• ${t.title} — ${t.detail}`),
+    r.lead.notes.length ? `Avance : ${r.lead.notes.join(' ; ')}` : '',
+    `Données : n=${r.fr.sold90} ventes confirmées 90 j, du ${fmtD(r.fr.coverage.from)} au ${fmtD(r.fr.coverage.to)}`,
+  ].filter(Boolean).join('\n')
+}
+
+function BuyBlock({ r }: { r: NicheResult }) {
+  const L = r.lead
+  return (
+    <div className="nh-buy">
+      <div className="nh-buy-max">
+        <small>Prix d’achat maximum</small>
+        <b>{r.maxBuy === null ? '—' : eur(r.maxBuy)}</b>
+        <span className="muted nh-small">{r.maxBuy === null ? 'Pas assez de ventes confirmées pour le calculer.' : `Pour revendre ≈ ${eur(r.profit.resalePrudent)} (Q1 des ventes) en gardant ta marge et ton bénéfice minimum, frais inclus.`}</span>
+      </div>
+      <div className="nh-buy-col">
+        <h3 className="nh-h3"><ShoppingCart size={16} /> Où acheter</h3>
+        {r.channels.length ? (
+          <div className="table-wrap"><table>
+            <thead><tr><th>Canal</th><th className="num">Annonces Q1</th><th className="num">Ventes Q1</th><th className="num">Écart vs revente FR</th></tr></thead>
+            <tbody>{r.channels.slice(0, 6).map((c) => (
+              <tr key={c.kind + c.label}><td><b>{c.label}</b> <small className="muted">{c.kind === 'plateforme' ? 'plateforme' : 'marché'}</small></td>
+                <td className="num">{c.activeQ1 === null ? '—' : `${eur(c.activeQ1)} (n=${c.activeN})`}</td>
+                <td className="num">{c.soldQ1 === null ? '—' : `${eur(c.soldQ1)} (n=${c.soldN})`}</td>
+                <td className={`num ${c.gap !== null && c.gap > 0 ? 'pos' : ''}`}>{c.gap === null ? '—' : eur(c.gap)}</td></tr>
+            ))}</tbody>
+          </table></div>
+        ) : <p className="muted">Aucun canal mesuré.</p>}
+        <small className="muted">Écart brut, hors port international et frais. Ajoute une colonne « plateforme » à tes imports pour comparer Vinted, Leboncoin, eBay…</small>
+      </div>
+      <div className="nh-buy-col">
+        <h3 className="nh-h3">Comment acheter moins cher</h3>
+        {r.tactics.length ? <ul className="nh-tactics">{r.tactics.map((t) => (
+          <li key={t.id}><b>{t.title}</b>{t.savingPct !== null && t.savingPct > 0 && <span className="pos"> · −{t.savingPct} % observé</span>}<br /><span className="muted nh-small">{t.detail} (n = {t.n})</span></li>
+        ))}</ul> : <p className="muted">Pas assez d’annonces actives pour mesurer des tactiques.</p>}
+      </div>
+      <div className="nh-buy-col">
+        <h3 className="nh-h3"><Rocket size={16} /> Longueur d’avance <small className="muted">indice {L.score}/100</small></h3>
+        <div className="nh-kpis">
+          <div><small>Accélération (7 j)</small><b>{L.acceleration === null ? 'n. m.' : `×${L.acceleration}`}</b></div>
+          <div><small>Prix vendu (30 j vs avant)</small><b>{L.priceMomentum === null ? 'n. m.' : `${L.priceMomentum >= 0 ? '+' : ''}${L.priceMomentum} %`}</b></div>
+          <div><small>Nouvelles annonces</small><b>{L.supplyGrowth === null ? 'n. m.' : `${L.supplyGrowth >= 0 ? '+' : ''}${L.supplyGrowth} %`}</b></div>
+          <div><small>Avance étrangère</small><b className="nh-small">{L.foreignLead ?? '—'}</b></div>
+        </div>
+        <small className="muted">Signaux précoces mesurés sur les ventes confirmées : à confirmer, ce ne sont pas des certitudes.</small>
       </div>
     </div>
   )

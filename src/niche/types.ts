@@ -47,6 +47,8 @@ export interface Observation {
   favourites?: number
   /** prix d'achat réel quand la source est ton propre historique */
   purchasePrice?: number
+  /** plateforme où l'annonce a été observée (Vinted, Leboncoin, eBay…) si la source la fournit */
+  platform?: string
 }
 
 export type ProviderKind = 'comps' | 'plott' | 'json_api' | 'fichier' | 'mes_ventes'
@@ -83,7 +85,7 @@ export interface DataSource {
   lastRunSummary?: string
 }
 
-export const MAPPABLE_FIELDS = ['itemId', 'url', 'title', 'brand', 'category', 'subcategory', 'condition', 'size', 'price', 'currency', 'status', 'listedAt', 'soldAt', 'lastSeenAt', 'market', 'photos', 'photoCount', 'favourites'] as const
+export const MAPPABLE_FIELDS = ['itemId', 'url', 'title', 'brand', 'category', 'subcategory', 'condition', 'size', 'price', 'currency', 'status', 'listedAt', 'soldAt', 'lastSeenAt', 'market', 'photos', 'photoCount', 'favourites', 'platform'] as const
 export type MappableField = (typeof MAPPABLE_FIELDS)[number]
 
 export interface ImportBatch {
@@ -182,6 +184,11 @@ export interface NicheResult {
   /** mois d'offre = annonces actives / ventes 30 j */
   supplyMonths: number | null
   photo: { product: number | null; presentation: number | null; n: number }
+  /** prix d'achat maximum (protection acheteur incluse) pour garder ta marge et ton bénéfice minimum */
+  maxBuy: number | null
+  channels: BuyChannel[]
+  tactics: Tactic[]
+  lead: LeadSignals
   flags: NicheFlag[]
   reasons: string[]
   warnings: string[]
@@ -189,8 +196,47 @@ export interface NicheResult {
   computedAt: string
 }
 
-export type NicheFlag = 'pepite' | 'emergente' | 'forte_demande' | 'faible_concurrence' | 'sous_evaluee' | 'a_eviter' | 'saturee' | 'echantillon_faible'
+/** Où acheter : un canal (marché ou plateforme) comparé au prix de revente prudent en France. */
+export interface BuyChannel {
+  label: string
+  kind: 'marche' | 'plateforme'
+  /** 1er quartile des annonces actives observées sur ce canal */
+  activeQ1: number | null
+  activeN: number
+  /** 1er quartile des ventes confirmées sur ce canal */
+  soldQ1: number | null
+  soldN: number
+  /** marge brute vs revente prudente FR (hors port international / frais) */
+  gap: number | null
+}
+
+/** Comment acheter moins cher : tactique mesurée sur les données (jamais une promesse). */
+export interface Tactic {
+  id: 'offre' | 'anciennes' | 'sans_marque' | 'peu_photos' | 'lots' | 'saison' | 'marche' | 'plateforme'
+  title: string
+  detail: string
+  /** économie médiane observée vs le prix médian des annonces actives, en % (null si non mesurable) */
+  savingPct: number | null
+  n: number
+}
+
+/** Signaux d'avance (France) : indices précoces, à confirmer — pas des prévisions certaines. */
+export interface LeadSignals {
+  /** ventes 7 j vs rythme hebdomadaire des 23 jours précédents (1 = stable) */
+  acceleration: number | null
+  /** prix vendu médian 30 j vs 31-90 j, en % */
+  priceMomentum: number | null
+  /** nouvelles annonces 30 j vs 30 j précédents, en % */
+  supplyGrowth: number | null
+  /** marché étranger en forte hausse alors que la France ne l'est pas encore */
+  foreignLead: string | null
+  score: number
+  notes: string[]
+}
+
+export type NicheFlag = 'avance' | 'pepite' | 'emergente' | 'forte_demande' | 'faible_concurrence' | 'sous_evaluee' | 'a_eviter' | 'saturee' | 'echantillon_faible'
 export const FLAG_LABELS: Record<NicheFlag, string> = {
+  avance: 'Longueur d’avance',
   pepite: 'Pépite',
   emergente: 'Émergente',
   forte_demande: 'Forte demande',

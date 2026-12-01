@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowDownUp, Camera, Compass, Database, Gem, Search, Sparkles, TrendingUp } from 'lucide-react'
-import type { AppData } from '../types'
+import { ArrowDownUp, Camera, Compass, Database, Gem, Rocket, Search, ShoppingCart, Sparkles, TrendingUp } from 'lucide-react'
+import type { Platform } from '../types'
 import { Empty, Seg } from '../components/ui'
 import { DataStamp, ListingTile, MarketTable, NicheDetail, NicheRow } from '../components/niche/NicheViews'
 import { eur, fmtD } from '../components/niche/format'
@@ -9,14 +9,16 @@ import { isEmergingBrand, type NicheSnapshot } from '../niche/engine'
 import { niche, useNiche } from '../niche/useNiche'
 import { FLAG_LABELS, MARKET_LABELS, type NicheFlag, type NicheResult } from '../niche/types'
 
-type Tab = 'tableau' | 'niches' | 'annonces' | 'europe' | 'pistes' | 'donnees' | 'apprentissage' | 'reglages'
+type Tab = 'radar' | 'comparer' | 'acheter' | 'tableau' | 'niches' | 'europe' | 'pistes' | 'donnees' | 'apprentissage' | 'reglages'
 type Sort = 'score' | 'sold30' | 'net' | 'speed' | 'trend' | 'confidence'
 
 const solid = (r: NicheResult) => !r.flags.includes('echantillon_faible')
 
-export function NicheHunter({ data, notify }: { data: AppData; notify: (m: string) => void }) {
-  const snap = useNiche(data.products, data.settings.platforms)
-  const [tab, setTab] = useState<Tab>(() => (snap.statusCounts.vendu_confirme + snap.statusCounts.actif > 0 ? 'tableau' : 'donnees'))
+const NO_PRODUCTS: never[] = []
+
+export function NicheHunterApp({ platforms, notify }: { platforms: Platform[]; notify: (m: string) => void }) {
+  const snap = useNiche(NO_PRODUCTS, platforms)
+  const [tab, setTab] = useState<Tab>('radar')
   const [openId, setOpenId] = useState<string | null>(null)
   const open = openId ? snap.results.find((r) => r.key.id === openId) ?? null : null
 
@@ -29,6 +31,7 @@ export function NicheHunter({ data, notify }: { data: AppData; notify: (m: strin
   }, [snap.loaded, snap.monthlyDue, notify])
 
   const confirmed = snap.statusCounts.vendu_confirme
+  const hasData = confirmed + snap.statusCounts.actif > 0
   return (
     <>
       <div className="card mb nh-head">
@@ -47,19 +50,22 @@ export function NicheHunter({ data, notify }: { data: AppData; notify: (m: strin
       </div>
 
       <div className="mb nh-tabs"><Seg<Tab> value={tab} onChange={setTab} options={[
-        ['tableau', 'Tableau de bord'], ['niches', `Niches ${snap.results.length}`], ['annonces', 'Annonces'], ['europe', 'Europe'],
+        ['radar', 'Radar'], ['comparer', 'Comparer'], ['acheter', 'Acheter'], ['tableau', 'Classements'], ['niches', `Niches ${snap.results.length}`], ['europe', 'Europe'],
         ['pistes', 'Pistes IA'], ['donnees', 'Données'], ['apprentissage', 'Apprentissage'], ['reglages', 'Réglages'],
       ]} /></div>
 
       {!snap.loaded && <div className="card"><Empty icon={<Database size={36} />}>Chargement des observations…</Empty></div>}
-      {snap.loaded && tab === 'tableau' && (confirmed + snap.statusCounts.actif > 0 ? <Board snap={snap} onOpen={setOpenId} /> : <Onboarding onGo={() => setTab('donnees')} />)}
+      {snap.loaded && !hasData && ['radar', 'comparer', 'acheter', 'tableau'].includes(tab) && <Onboarding onGo={() => setTab('donnees')} />}
+      {snap.loaded && hasData && tab === 'radar' && <Radar snap={snap} onOpen={setOpenId} />}
+      {snap.loaded && hasData && tab === 'comparer' && <Compare snap={snap} onOpen={setOpenId} />}
+      {snap.loaded && hasData && tab === 'acheter' && <><BuyList snap={snap} onOpen={setOpenId} /><Deals snap={snap} /></>}
+      {snap.loaded && hasData && tab === 'tableau' && <Board snap={snap} onOpen={setOpenId} />}
       {snap.loaded && tab === 'niches' && <NicheList snap={snap} onOpen={setOpenId} />}
-      {snap.loaded && tab === 'annonces' && <Deals snap={snap} />}
       {snap.loaded && tab === 'europe' && <Europe snap={snap} onOpen={setOpenId} />}
       {tab === 'pistes' && <HypothesesPanel snap={snap} notify={notify} />}
       {tab === 'donnees' && <SourcesPanel snap={snap} notify={notify} />}
       {tab === 'apprentissage' && <LearningPanel snap={snap} notify={notify} />}
-      {tab === 'reglages' && <NicheSettingsPanel s={snap.settings} platforms={data.settings.platforms} />}
+      {tab === 'reglages' && <NicheSettingsPanel s={snap.settings} platforms={platforms} />}
 
       {open && <NicheDetail key={open.key.id} r={open} snap={snap} onClose={() => setOpenId(null)} notify={notify} />}
     </>
@@ -75,7 +81,7 @@ function Onboarding({ onGo }: { onGo: () => void }) {
           <li>Ajoute une source dans <b>Données</b> : Comps (API d’historique de ventes), PLOTT Data (jeux d’annonces CSV) ou tout export CSV/JSON.</li>
           <li>Accepte ses conditions d’utilisation et, si tu l’as vérifié, indique qu’elle observe réellement les ventes.</li>
           <li>Lance l’exploration automatique ou importe un fichier : le moteur découvre seul les types de produits qui se vendent.</li>
-          <li>Tes propres ventes (onglet Ventes) sont déjà prises en compte comme ventes confirmées.</li>
+          <li>Tu peux aussi importer ton propre historique de ventes (CSV) : ce sont des ventes confirmées.</li>
         </ol>
         <button className="btn primary" onClick={onGo}><Database size={16} /> Connecter des données</button>
       </Empty>
@@ -229,6 +235,98 @@ function Europe({ snap, onOpen }: { snap: NicheSnapshot; onOpen: (id: string) =>
           </div>
         )
       }) : <div className="card"><Empty icon={<Compass size={32} />}>Pas encore de ventes confirmées hors de France. Ajoute DE, IT, ES… aux marchés explorés (Réglages) ou importe des données d’autres pays.</Empty></div>}
+    </>
+  )
+}
+
+/** Radar : ce qui part avant les autres, les pépites, et les meilleures ventes. */
+function Radar({ snap, onOpen }: { snap: NicheSnapshot; onOpen: (id: string) => void }) {
+  const rs = snap.results.filter(solid)
+  const ahead = rs.filter((r) => r.flags.includes('avance')).sort((a, b) => b.lead.score - a.lead.score).slice(0, 12)
+  const watch = rs.filter((r) => !r.flags.includes('avance') && r.lead.score >= 40).sort((a, b) => b.lead.score - a.lead.score).slice(0, 8)
+  const best = [...rs].sort((a, b) => b.fr.sold30 - a.fr.sold30).slice(0, 10)
+  const pep = rs.filter((r) => r.flags.includes('pepite')).slice(0, 8)
+  const lead = (r: NicheResult) => <span><small>Avance</small><b>{r.lead.score}</b></span>
+  return (
+    <div className="nh-board">
+      <Section title="Longueur d’avance" icon={<Rocket size={18} />} desc="Accélération des ventes confirmées, prix en hausse, demande qui monte plus vite que l’offre, ou hausse déjà visible à l’étranger. Signaux précoces à confirmer." items={ahead} onOpen={onOpen} extra={lead}
+        empty="Aucun signal d’avance net pour l’instant. Il faut au moins 30 à 60 jours de ventes confirmées récentes (et d’autres pays pour l’avance étrangère)." />
+      {watch.length > 0 && <Section title="À surveiller" desc="Signaux d’avance naissants (indice 40-59)." items={watch} onOpen={onOpen} extra={lead} />}
+      <Section title="Pépites à acheter" icon={<Gem size={18} />} desc="Prix d’achat bas, demande et vitesse observées, bénéfice prudent suffisant, concurrence raisonnable." items={pep} onOpen={onOpen} />
+      <Section title="Ce qui se vend le mieux" icon={<TrendingUp size={18} />} desc="Ventes confirmées en France sur 30 jours." items={best} onOpen={onOpen} />
+    </div>
+  )
+}
+
+/** Acheter : pour chaque niche rentable, le prix max, le meilleur canal et la meilleure tactique. */
+function BuyList({ snap, onOpen }: { snap: NicheSnapshot; onOpen: (id: string) => void }) {
+  const rows = snap.results.filter((r) => solid(r) && r.maxBuy && r.maxBuy > 0 && !r.flags.includes('a_eviter')).sort((a, b) => b.score - a.score).slice(0, 40)
+  return (
+    <div className="card mb">
+      <h2 className="nh-sec-title"><ShoppingCart size={18} /> Liste d’achat</h2>
+      <p className="sub">Prix d’achat maximum (frais inclus, pour garder ta marge et ton bénéfice minimum), meilleur endroit où acheter et meilleure tactique mesurée.</p>
+      {rows.length ? (
+        <div className="table-wrap"><table>
+          <thead><tr><th>Niche</th><th className="num">Achat max</th><th className="num">Revente prudente</th><th className="num">Ventes 30 j</th><th>Où</th><th>Comment</th></tr></thead>
+          <tbody>{rows.map((r) => {
+            const ch = r.channels.find((c) => c.gap !== null)
+            const t = r.tactics.find((x) => x.id !== 'offre') ?? r.tactics[0]
+            return (
+              <tr key={r.key.id} onClick={() => onOpen(r.key.id)} style={{ cursor: 'pointer' }}>
+                <td><b>{r.key.label}</b><br /><small className="muted">{r.key.category || '—'} · n={r.fr.sold90}</small></td>
+                <td className="num"><b className="pos">{eur(r.maxBuy)}</b></td>
+                <td className="num">{eur(r.profit.resalePrudent)}</td>
+                <td className="num">{r.fr.sold30}</td>
+                <td>{ch ? `${ch.label} (Q1 ${eur(ch.activeQ1 ?? ch.soldQ1)})` : '—'}</td>
+                <td className="nh-small">{t ? t.title : '—'}</td>
+              </tr>
+            )
+          })}</tbody>
+        </table></div>
+      ) : <p className="muted">Pas encore de niche avec assez de ventes confirmées pour calculer un prix d’achat max.</p>}
+    </div>
+  )
+}
+
+/** Comparateur : jusqu'à 4 niches côte à côte. */
+function Compare({ snap, onOpen }: { snap: NicheSnapshot; onOpen: (id: string) => void }) {
+  const pool = snap.results.filter(solid)
+  const [ids, setIds] = useState<string[]>(() => pool.slice(0, 3).map((r) => r.key.id))
+  const sel = ids.map((id) => pool.find((r) => r.key.id === id)).filter((r): r is NicheResult => !!r)
+  const toggle = (id: string) => setIds((x) => (x.includes(id) ? x.filter((y) => y !== id) : [...x, id].slice(-4)))
+  const rows: [string, (r: NicheResult) => string, (r: NicheResult) => number | null][] = [
+    ['Indice /100', (r) => `${r.score} (conf. ${Math.round(r.confidence * 100)} %)`, (r) => r.score],
+    ['Ventes confirmées 7 / 30 / 90 j', (r) => `${r.fr.sold7} / ${r.fr.sold30} / ${r.fr.sold90}`, (r) => r.fr.sold30],
+    ['Prix vendu médian', (r) => eur(r.fr.soldPrice?.median), (r) => r.fr.soldPrice?.median ?? null],
+    ['Revente prudente (Q1)', (r) => eur(r.profit.resalePrudent), (r) => r.profit.resalePrudent],
+    ['Prix d’achat max', (r) => eur(r.maxBuy), (r) => r.maxBuy],
+    ['Bénéfice net prudent', (r) => eur(r.profit.net), (r) => r.profit.net],
+    ['Délai médian de vente', (r) => (r.fr.medianDaysToSell === null ? '—' : `${r.fr.medianDaysToSell} j`), (r) => (r.fr.medianDaysToSell === null ? null : -r.fr.medianDaysToSell)],
+    ['Mois d’offre', (r) => (r.supplyMonths === null ? 'n. m.' : String(r.supplyMonths)), (r) => (r.supplyMonths === null ? null : -r.supplyMonths)],
+    ['Tendance 30 j', (r) => (r.fr.trend === null ? 'n. c.' : `${Math.round(r.fr.trend * 100)} %`), (r) => r.fr.trend],
+    ['Longueur d’avance', (r) => `${r.lead.score}/100`, (r) => r.lead.score],
+    ['Meilleur canal d’achat', (r) => r.channels.find((c) => c.gap !== null)?.label ?? '—', () => null],
+  ]
+  return (
+    <>
+      <div className="card mb">
+        <h2>Comparer des niches</h2>
+        <p className="sub">Choisis jusqu’à 4 niches. La meilleure valeur de chaque ligne est en vert.</p>
+        <div className="chips">{pool.slice(0, 40).map((r) => <button key={r.key.id} className={`chip ${ids.includes(r.key.id) ? 'on' : ''}`} onClick={() => toggle(r.key.id)}>{r.key.label}</button>)}</div>
+      </div>
+      {sel.length ? (
+        <div className="card table-wrap">
+          <table>
+            <thead><tr><th />{sel.map((r) => <th key={r.key.id}><button className="link-btn" onClick={() => onOpen(r.key.id)}><b>{r.key.label}</b></button></th>)}</tr></thead>
+            <tbody>{rows.map(([label, fmt, val]) => {
+              const vals = sel.map(val)
+              const best = Math.max(...vals.filter((v): v is number => v !== null))
+              return <tr key={label}><td className="muted">{label}</td>{sel.map((r, i) => <td key={r.key.id} className={vals[i] !== null && vals[i] === best && sel.length > 1 ? 'pos' : ''}>{fmt(r)}</td>)}</tr>
+            })}</tbody>
+          </table>
+          <p className="muted nh-small" style={{ marginTop: 8 }}>{sel.map((r) => `${r.key.label} : n=${r.fr.sold90}, ${fmtD(r.fr.coverage.from)} → ${fmtD(r.fr.coverage.to)}`).join(' · ')}</p>
+        </div>
+      ) : <div className="card"><Empty icon={<Search size={32} />}>Sélectionne des niches à comparer.</Empty></div>}
     </>
   )
 }

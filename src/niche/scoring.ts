@@ -5,6 +5,7 @@ import { norm } from '../fastbuy/criteria'
 import { platformFee } from '../lib/calc'
 import { matchesNiche, isMainstream, obsTerms } from './discovery'
 import { marketStats, r2 } from './stats'
+import { buyChannels, buyTactics, leadSignals, maxBuyPrice } from './buying'
 import type { MarketStats, NicheFlag, NicheKey, NicheResult, NicheSettings, Observation, PhotoScore, Profitability, ScoreParts, Weights } from './types'
 
 export const DEFAULT_WEIGHTS: Weights = { demand: 25, speed: 15, margin: 25, competition: 15, reliability: 12, quality: 8 }
@@ -113,6 +114,12 @@ export function evaluateNiche(k: NicheKey, obs: Observation[], s: NicheSettings,
   const supplyMonths = fr.sold30 > 0 && fr.activePrice ? r2(fr.active / fr.sold30) : null
   const firstSeen = obs.reduce<string | null>((m, o) => { const t = o.listedAt || o.statusAt; return !m || t < m ? t : m }, null)
 
+  const resaleFee = profit.resalePrudent !== null ? platformFee(profit.resalePrudent, platforms.find((p) => p.name === s.resalePlatform)) : 0
+  const maxBuy = maxBuyPrice(profit.resalePrudent, resaleFee, s)
+  const channels = buyChannels(obs, profit.resalePrudent, now)
+  const tactics = buyTactics(obs, fr, channels, maxBuy, now)
+  const lead = leadSignals(obs, fr, markets, now)
+
   const flags: NicheFlag[] = []
   const reasons: string[] = []
   const warnings: string[] = []
@@ -137,9 +144,10 @@ export function evaluateNiche(k: NicheKey, obs: Observation[], s: NicheSettings,
     const avoid = saturated || (profit.net !== null && profit.net <= 0) || (fr.medianDaysToSell !== null && fr.medianDaysToSell > 45)
     if (avoid) { flags.push('a_eviter'); if (profit.net !== null && profit.net <= 0) reasons.push(`Bénéfice net prudent négatif (${profit.net} €)`); if ((fr.medianDaysToSell ?? 0) > 45) reasons.push(`Délai médian de vente ${fr.medianDaysToSell} j`) }
   }
+  if (!saturated && lead.score >= 60 && (fr.sold30 >= 4 || lead.foreignLead)) { flags.unshift('avance'); reasons.unshift(...lead.notes.slice(0, 2)) }
   if (k.brand && !isMainstream(k.brand)) reasons.push('Marque peu connue')
 
-  return { key: k, fr, markets, profit, parts, score, confidence, supplyMonths, photo, flags, reasons, warnings, firstSeen, computedAt: new Date(now).toISOString() }
+  return { key: k, fr, markets, profit, parts, score, confidence, supplyMonths, photo, maxBuy, channels, tactics, lead, flags, reasons, warnings, firstSeen, computedAt: new Date(now).toISOString() }
 }
 
 export function evaluateAll(keys: NicheKey[], ix: Index, s: NicheSettings, platforms: Platform[], photos: Map<string, PhotoScore>, now: number): NicheResult[] {

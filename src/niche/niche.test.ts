@@ -3,6 +3,7 @@ import { DEFAULT_SETTINGS } from '../lib/defaults'
 import { autoMapping, importRecords, mapRecord, parseCsv, SOURCE_PRESETS, toIso, toNumber, validateApiUrl } from './connectors'
 import { discoverNiches, isMainstream, makeKey, stem, tokenize } from './discovery'
 import { DEFAULT_NICHE, NicheEngine } from './engine'
+import { maxBuyPrice } from './buying'
 import { evaluatePredictions, snapshotPredictions, spearman, suggestWeights } from './learning'
 import { countScore, declaredConditionScore, pixelMetrics, presentationScore } from './photos'
 import { buildIndex, DEFAULT_WEIGHTS, evaluateNiche, nicheObservations, profitability } from './scoring'
@@ -249,3 +250,37 @@ describe('moteur', () => {
 })
 
 const r = (x: number) => Math.round(x * 100) / 100
+
+describe('achat', () => {
+  it('prix d’achat max : garde la marge et le bénéfice minimum', () => {
+    const s = { ...DEFAULT_NICHE, minMarginPct: 60, minNet: 8, buyerProtectionPct: 5, buyerProtectionFixed: 0.7, buyShipping: 3.5, prepCost: 1, sellerShipping: 0 }
+    const b = maxBuyPrice(30, 0, s)!
+    const cost = b * 1.05 + 0.7 + 3.5
+    const net = 30 - cost - 1
+    expect(net).toBeGreaterThanOrEqual(8)
+    expect(net / cost).toBeGreaterThanOrEqual(0.6)
+    expect(maxBuyPrice(30, 0, s)! + 0.5).toBeGreaterThan(b) // arrondi 0,50 €
+    expect(maxBuyPrice(5, 0, s)).toBe(0)
+    expect(maxBuyPrice(null, 0, s)).toBeNull()
+  })
+
+  it('où acheter : marché étranger moins cher, tactiques mesurées', () => {
+    const obs = [
+      ...Array.from({ length: 10 }, (_, i) => ob({ price: 30 + i, statusAt: iso(2 + i) })),
+      ...Array.from({ length: 6 }, (_, i) => ob({ status: 'actif', price: 20 + i, statusAt: iso(1), listedAt: iso(45), photos: ['https://a'] })),
+      ...Array.from({ length: 6 }, (_, i) => ob({ id: `de${i}`, market: 'DE', status: 'actif', price: 9 + i, statusAt: iso(1) })),
+    ]
+    const r = evaluateNiche(makeKey('Gourdes & thermos', ['gourde'], '', 'decouverte'), obs, DEFAULT_NICHE, DEFAULT_SETTINGS.platforms, new Map(), NOW)
+    expect(r.channels[0].label).toBe('Allemagne')
+    expect(r.tactics.map((t) => t.id)).toEqual(expect.arrayContaining(['offre', 'anciennes', 'peu_photos', 'marche']))
+    expect(r.maxBuy).not.toBeNull()
+  })
+
+  it('signaux d’avance : hausse à l’étranger avant la France', () => {
+    const de = [...Array.from({ length: 8 }, (_, i) => ob({ id: `d${i}`, market: 'DE', statusAt: iso(1 + i * 3), listedAt: iso(70) })), ...Array.from({ length: 2 }, (_, i) => ob({ id: `e${i}`, market: 'DE', statusAt: iso(40 + i) }))]
+    const fr = Array.from({ length: 6 }, (_, i) => ob({ statusAt: iso(5 + i * 10), listedAt: iso(80) }))
+    const r = evaluateNiche(makeKey('Gourdes & thermos', ['gourde'], '', 'decouverte'), [...de, ...fr], DEFAULT_NICHE, DEFAULT_SETTINGS.platforms, new Map(), NOW)
+    expect(r.lead.foreignLead).toMatch(/Allemagne/)
+    expect(r.lead.score).toBeGreaterThan(0)
+  })
+})

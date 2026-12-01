@@ -93,6 +93,7 @@ const SYNONYMS: Record<MappableField, string[]> = {
   market: ['market', 'country', 'pays', 'country_code', 'domain', 'site'],
   photos: ['photos', 'photo', 'image', 'images', 'image_url', 'photo_url', 'photo_urls'],
   photoCount: ['photo_count', 'photos_count', 'nb_photos', 'image_count'],
+  platform: ['platform', 'plateforme', 'marketplace', 'source', 'site_source'],
   favourites: ['favourites', 'favorites', 'favourite_count', 'favorite_count', 'likes', 'favoris'],
 }
 
@@ -178,6 +179,7 @@ export function mapRecord(raw: unknown, src: DataSource, batchId: string, import
       statusAt,
       photos,
       favourites: Number.isFinite(fav) ? fav : undefined,
+      platform: str(get('platform')) || undefined,
     },
   }
 }

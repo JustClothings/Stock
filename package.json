@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "build:niche": "tsc -b && vite build --config vite.niche.config.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.16.0",
