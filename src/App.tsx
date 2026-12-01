@@ -197,7 +197,7 @@ export default function App() {
         )}
         {page === 'ventes' && <Sales data={data} onEdit={setEditing} />}
         {page === 'depenses' && <Expenses data={data} onSave={store.upsertExpense} onDelete={store.deleteExpense} />}
-        {page === 'reglages' && <SettingsPage data={data} sheet={sheet} onSettings={store.updateSettings} onReplace={store.replaceAll} />}
+        {page === 'reglages' && <SettingsPage data={data} sheet={sheet} onSettings={store.updateSettings} onReplace={store.replaceAll} notify={notify} />}
         </div>
       </main>
 

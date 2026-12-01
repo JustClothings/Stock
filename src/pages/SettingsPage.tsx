@@ -5,10 +5,11 @@ import { demoData } from '../lib/demo'
 import { DEFAULT_SETTINGS } from '../lib/defaults'
 import { download, isAppData, productsToCsv } from '../lib/io'
 import { Field } from '../components/ui'
+import { PrivateAccess } from '../components/PrivateAccess'
 import type { SheetSync } from '../lib/useSheetSync'
 import { parseSheetUrl } from '../lib/sheets'
 
-export function SettingsPage({ data, sheet, onSettings, onReplace }: { data: AppData; sheet: SheetSync; onSettings: (s: Settings) => void; onReplace: (d: AppData) => void }) {
+export function SettingsPage({ data, sheet, onSettings, onReplace, notify }: { data: AppData; sheet: SheetSync; onSettings: (s: Settings) => void; onReplace: (d: AppData) => void; notify: (m: string) => void }) {
   const s = data.settings
   const [newCat, setNewCat] = useState('')
   const [url, setUrl] = useState(data.settings.sheetUrl)
@@ -35,6 +36,7 @@ export function SettingsPage({ data, sheet, onSettings, onReplace }: { data: App
 
   return (
     <>
+    <PrivateAccess notify={notify} />
     <div className="card mb">
       <h2 style={{ display: 'flex', gap: 8, alignItems: 'center' }}><FileSpreadsheet size={18} /> Synchronisation Google Sheets</h2>
       <p className="sub">

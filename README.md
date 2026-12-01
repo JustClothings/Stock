@@ -112,6 +112,19 @@ après validation**. Chaque niche peut être validée / rejetée / mise sous sur
 
 **Intégration Fast Buy** : « Surveiller dans Fast Buy » crée une recherche (mots-clés, prix max, marge) et un prix de référence issu des ventes confirmées.
 
+## Accès privé
+
+*Réglages → Accès privé* : un code d'accès (6 caractères min.) est demandé à l'ouverture de l'app sur l'appareil.
+- Code vérifié localement (PBKDF2-SHA-256, 210 000 itérations, sel aléatoire) : jamais stocké en clair.
+- L'application et ses moteurs (Fast Buy, Niche Hunter) ne sont chargés qu'après déverrouillage.
+- Verrouillage automatique après 5 min, 15 min ou 1 h d'inactivité ou d'app en arrière-plan ; bouton « Verrouiller maintenant ».
+- Après 5 codes faux : attente croissante (30 s, 1 min, 2 min… jusqu'à 15 min).
+- Le site demande aux moteurs de recherche de ne pas l'indexer (`robots.txt`, balise `noindex`).
+
+**Limite** : l'app est un site statique (GitHub Pages). Le code protège l'interface et les données stockées sur l'appareil ; il ne rend pas
+l'adresse du site privée et ne chiffre pas les données locales. Pour un site réellement inaccessible aux inconnus, il faut un hébergement
+avec contrôle d'accès côté serveur (ex. GitHub Pages privé sur une offre GitHub Enterprise, ou un proxy d'authentification type Cloudflare Access).
+
 ## Données
 
 Toutes les données sont stockées **localement dans le navigateur** (localStorage) : rien n'est envoyé sur un serveur.
