@@ -85,7 +85,7 @@ export interface DataSource {
   lastRunSummary?: string
 }
 
-export const MAPPABLE_FIELDS = ['itemId', 'url', 'title', 'brand', 'category', 'subcategory', 'condition', 'size', 'price', 'currency', 'status', 'listedAt', 'soldAt', 'lastSeenAt', 'market', 'photos', 'photoCount', 'favourites', 'platform'] as const
+export const MAPPABLE_FIELDS = ['itemId', 'url', 'title', 'brand', 'category', 'subcategory', 'condition', 'size', 'price', 'currency', 'status', 'listedAt', 'soldAt', 'lastSeenAt', 'market', 'photos', 'photoCount', 'favourites', 'platform', 'model', 'verified'] as const
 export type MappableField = (typeof MAPPABLE_FIELDS)[number]
 
 export interface ImportBatch {

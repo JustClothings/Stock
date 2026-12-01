@@ -76,24 +76,26 @@ export function parseCsv(text: string): Record<string, string>[] {
 
 // ───────── détection automatique des colonnes ─────────
 const SYNONYMS: Record<MappableField, string[]> = {
-  itemId: ['item_id', 'id', 'listing_id', 'itemid', 'identifiant', 'id annonce'],
+  itemId: ['item_id', 'source_record_id', 'id', 'listing_id', 'itemid', 'identifiant', 'id annonce'],
   url: ['url', 'link', 'lien', 'item_url', 'listing_url'],
-  title: ['title', 'titre', 'name', 'nom', 'item_title'],
+  title: ['title', 'product_name', 'titre', 'name', 'nom', 'item_title'],
   brand: ['brand', 'marque', 'brand_title', 'brand_name'],
   category: ['category', 'categorie', 'catégorie', 'catalog', 'catalog_title', 'category_name'],
   subcategory: ['subcategory', 'sous_categorie', 'sous-catégorie', 'sub_category', 'catalog_path'],
   condition: ['condition', 'etat', 'état', 'item_condition', 'status_title'],
   size: ['size', 'taille', 'size_title'],
-  price: ['price', 'prix', 'sold_price', 'prix_vente', 'price_eur', 'amount', 'total_item_price'],
+  price: ['price', 'asking_price', 'prix', 'sold_price', 'prix_vente', 'price_eur', 'amount', 'total_item_price'],
   currency: ['currency', 'devise', 'currency_code'],
   status: ['status', 'statut', 'state', 'sale_status', 'availability', 'etat_annonce'],
   listedAt: ['listed_at', 'created_at', 'posted_at', 'date_publication', 'date_mise_en_ligne', 'upload_date', 'first_seen'],
   soldAt: ['sold_at', 'date_vente', 'sale_date', 'sold_date', 'date_sold'],
-  lastSeenAt: ['last_seen', 'last_seen_at', 'scraped_at', 'captured_at', 'collected_at', 'date_collecte', 'updated_at'],
+  lastSeenAt: ['last_seen', 'observed_date', 'date_observation', 'last_seen_at', 'scraped_at', 'captured_at', 'collected_at', 'date_collecte', 'updated_at'],
   market: ['market', 'country', 'pays', 'country_code', 'domain', 'site'],
   photos: ['photos', 'photo', 'image', 'images', 'image_url', 'photo_url', 'photo_urls'],
   photoCount: ['photo_count', 'photos_count', 'nb_photos', 'image_count'],
-  platform: ['platform', 'plateforme', 'marketplace', 'source', 'site_source'],
+  platform: ['platform', 'plateforme', 'marketplace'],
+  model: ['model', 'modele', 'modèle', 'reference'],
+  verified: ['verified', 'verifie', 'vérifié', 'confirmed', 'vente_verifiee'],
   favourites: ['favourites', 'favorites', 'favourite_count', 'favorite_count', 'likes', 'favoris'],
 }
 
@@ -147,7 +149,10 @@ export function mapRecord(raw: unknown, src: DataSource, batchId: string, import
   if (!status) return { ok: false, reason: `statut inconnu « ${rawStatus} »` }
   if (status === 'ignorer') return { ok: false, reason: 'statut absent' }
   // garde-fou : une « vente » d'une source non vérifiée n'est qu'une disparition
-  if (status === 'vendu_confirme' && !src.soldConfirmed) status = 'disparu'
+  // preuve ligne par ligne (colonne « verified ») : elle prime sur le réglage de la source
+  const ver = norm(str(get('verified')))
+  if (status === 'vendu_confirme' && ver) { if (!['true', '1', 'yes', 'oui', 'vrai'].includes(ver)) status = 'disparu' }
+  else if (status === 'vendu_confirme' && !src.soldConfirmed) status = 'disparu'
 
   const listedAt = toIso(get('listedAt'))
   const statusAt = (status === 'vendu_confirme' || status === 'disparu' ? soldAt : undefined) ?? toIso(get('lastSeenAt')) ?? (status === 'actif' ? importedAt : undefined)
@@ -167,7 +172,7 @@ export function mapRecord(raw: unknown, src: DataSource, batchId: string, import
       market,
       itemId,
       url,
-      title: str(get('title')).slice(0, 200),
+      title: (() => { const t = str(get('title')), mo = str(get('model')); return (mo && !norm(t).includes(norm(mo)) ? `${t} ${mo}` : t).slice(0, 200) })(),
       brand: str(get('brand')),
       category: str(get('category')),
       subcategory: str(get('subcategory')),

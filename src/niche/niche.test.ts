@@ -284,3 +284,22 @@ describe('achat', () => {
     expect(r.lead.score).toBeGreaterThan(0)
   })
 })
+
+describe('modèles CSV du MVP Niche Hunter (ventes / annonces)', () => {
+  const sales = `source,source_record_id,product_name,brand,model,category,country,currency,price,sale_date,condition,verified,evidence_note
+user_export,example-001,Example sneaker,ExampleBrand,Model X,Sneakers,FR,EUR,35.00,2026-11-20,very_good,false,Replace with a genuine documented sale
+user_export,example-002,Gourde inox,Klean,TKWide,Gourdes,FR,EUR,18.00,2026-11-21,very_good,true,Capture de la transaction`
+  const listings = `source,source_record_id,product_name,brand,model,category,country,currency,asking_price,observed_date,status,condition
+manual_observation,listing-001,Example sneaker,ExampleBrand,Model X,Sneakers,FR,EUR,29.00,2026-11-20,active,very_good`
+  const imp = (csv: string) => { const rows = parseCsv(csv); const src = { ...SOURCE_PRESETS.fichier(), termsAccepted: true, mapping: autoMapping(Object.keys(rows[0])) }; return importRecords(rows, src, 'mvp', iso(0)) }
+  it('seules les ventes verified=true sont confirmées', () => {
+    const out = imp(sales)
+    expect(out.batch.counts).toMatchObject({ vendu_confirme: 1, disparu: 1 })
+    const ok = out.observations.find((o) => o.status === 'vendu_confirme')!
+    expect(ok).toMatchObject({ itemId: 'example-002', title: 'Gourde inox TKWide', price: 18, market: 'FR' })
+  })
+  it('annonces : prix demandé, date d’observation, statut', () => {
+    const out = imp(listings)
+    expect(out.observations[0]).toMatchObject({ status: 'actif', price: 29, itemId: 'listing-001', statusAt: '2026-11-20T00:00:00.000Z', platform: undefined })
+  })
+})
