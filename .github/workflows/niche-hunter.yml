@@ -1,0 +1,52 @@
+name: Niche Hunter AI
+
+on:
+  push:
+    paths: ['niche-hunter-ai/**', '.github/workflows/niche-hunter.yml']
+  pull_request:
+    paths: ['niche-hunter-ai/**']
+  # Analyse quotidienne (mode automatique) : utile si l'app est hébergée sur une offre gratuite qui se met en veille.
+  # Elle ne s'exécute que si le secret NH_DATABASE_URL (base PostgreSQL de production) est défini.
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: niche-hunter-ai } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13', cache: pip, cache-dependency-path: niche-hunter-ai/backend/requirements-dev.txt }
+      - run: pip install -r backend/requirements-dev.txt
+      - run: python -m pytest -q backend
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: niche-hunter-ai/frontend/package-lock.json }
+      - run: npm ci && npm run build
+        working-directory: niche-hunter-ai/frontend
+
+  daily-analysis:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: niche-hunter-ai/backend } }
+    env:
+      DATABASE_URL: ${{ secrets.NH_DATABASE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Base de production configurée ?
+        id: cfg
+        run: echo "ok=${{ secrets.NH_DATABASE_URL != '' }}" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-python@v5
+        if: steps.cfg.outputs.ok == 'true'
+        with: { python-version: '3.13' }
+      - if: steps.cfg.outputs.ok == 'true'
+        run: pip install -r requirements.txt "psycopg[binary]==3.2.10"
+      - if: steps.cfg.outputs.ok == 'true'
+        run: python -m app.cli sync
+      - if: steps.cfg.outputs.ok != 'true'
+        run: echo "Secret NH_DATABASE_URL absent : analyse planifiée ignorée (l'app locale fait sa propre analyse quotidienne)."

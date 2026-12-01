@@ -75,7 +75,12 @@ collecte automatisée ; l'app n'interroge donc jamais Vinted et refuse une URL V
 ou arrière-plan récent) ; sur iPhone, installer l'app sur l'écran d'accueil (iOS 16.4+). Les scores sont des aides à la
 décision, pas une authentification certifiée.
 
-## Niche Hunter AI
+## Niche Hunter AI — application complète (`niche-hunter-ai/`)
+
+Application full-stack autonome (FastAPI + Pandas + PostgreSQL/SQLite, React + Tailwind + Chart.js) : voir [`niche-hunter-ai/README.md`](niche-hunter-ai/README.md).
+Le module ci-dessous est la version navigateur publiée comme site Claude.
+
+## Niche Hunter AI (version navigateur)
 
 Onglet **Niches** (`src/niche/`) : découvre seul des niches de revente rentables — y compris des produits auxquels on ne pense pas
 (gourdes inox, lampes frontales, foulards en soie, mousquetons…) — **uniquement à partir de données observées**.

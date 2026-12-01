@@ -1,0 +1,8 @@
+fastapi==0.165.0
+uvicorn[standard]==0.38.0
+sqlalchemy==2.1.9
+pydantic==2.14.4
+python-multipart==0.0.20
+pandas==3.1.2
+# PostgreSQL (optionnel, production) :
+# psycopg[binary]==3.2.10

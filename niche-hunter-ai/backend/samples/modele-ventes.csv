@@ -1,0 +1,2 @@
+external_id,product,brand,model,size,category,country,currency,price,sale_date,listed_at,condition,platform,verified,evidence
+exemple-001,Remplacer par une vraie vente,Marque,Modèle,M,Vêtements,FR,EUR,25.00,2026-11-20,2026-11-12,Très bon état,Vinted,false,Preuve de la transaction
