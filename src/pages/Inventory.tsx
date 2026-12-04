@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react'
-import { ArrowDown, ArrowUp, Check, Copy, Download, ImageOff, Pencil, Plus, Search, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, Check, Copy, Download, Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import type { AppData, Product, Status } from '../types'
 import { STATUS_LABELS } from '../types'
 import { ageDays, cost, expectedProfit, profit } from '../lib/calc'
 import { fmtDate, money, uid } from '../lib/format'
 import { download, productsToCsv } from '../lib/io'
 import { Empty, StatusBadge } from '../components/ui'
+import { Thumb } from '../components/Photo'
 
 type SortKey = 'name' | 'purchaseDate' | 'cost' | 'listPrice' | 'profit' | 'age'
 type Filter = 'actifs' | Status | 'tous'
@@ -108,7 +109,7 @@ export function Inventory({ data, onNew, onEdit, onSell, onSave, onDelete }: {
               return (
                 <div className="m-item" key={p.id}>
                   <button className="m-main" onClick={() => onEdit(p)}>
-                    {p.photo ? <img className="thumb" src={p.photo} alt="" loading="lazy" /> : <div className="thumb"><ImageOff size={16} /></div>}
+                    <Thumb photo={p.photo} />
                     <div className="m-txt">
                       <div className="n">{p.name}</div>
                       <div className="m">
@@ -155,7 +156,7 @@ export function Inventory({ data, onNew, onEdit, onSell, onSave, onDelete }: {
                     <tr key={p.id}>
                       <td>
                         <div className="prod" onClick={() => onEdit(p)} style={{ cursor: 'pointer' }}>
-                          {p.photo ? <img className="thumb" src={p.photo} alt="" /> : <div className="thumb"><ImageOff size={16} /></div>}
+                          <Thumb photo={p.photo} />
                           <div>
                             <div className="n">{p.name}</div>
                             <div className="m">{[p.brand, p.size, p.sku].filter(Boolean).join(' · ')}</div>

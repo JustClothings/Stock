@@ -7,6 +7,7 @@ import { download, isAppData, productsToCsv } from '../lib/io'
 import { Field } from '../components/ui'
 import type { SheetSync } from '../lib/useSheetSync'
 import { parseSheetUrl } from '../lib/sheets'
+import { exportPhotos, importPhotos } from '../lib/photos'
 
 export function SettingsPage({ data, sheet, onSettings, onReplace }: { data: AppData; sheet: SheetSync; onSettings: (s: Settings) => void; onReplace: (d: AppData) => void }) {
   const s = data.settings
@@ -21,8 +22,11 @@ export function SettingsPage({ data, sheet, onSettings, onReplace }: { data: App
     try {
       const parsed = JSON.parse(await f.text())
       if (!isAppData(parsed)) throw new Error()
-      if (confirm(`Remplacer les données actuelles par ${parsed.products.length} articles et ${parsed.expenses.length} dépenses ?`))
-        onReplace({ ...parsed, settings: { ...DEFAULT_SETTINGS, ...parsed.settings } })
+      if (!confirm(`Remplacer les données actuelles par ${parsed.products.length} articles et ${parsed.expenses.length} dépenses ?`)) return
+      await importPhotos((parsed as { photos?: Record<string, string> }).photos)
+      const { photos: _photos, ...rest } = parsed as AppData & { photos?: unknown }
+      void _photos
+      onReplace({ ...rest, settings: { ...DEFAULT_SETTINGS, ...rest.settings } })
     } catch {
       alert('Fichier invalide : utilise une sauvegarde exportée depuis cette application.')
     }
@@ -92,9 +96,12 @@ export function SettingsPage({ data, sheet, onSettings, onReplace }: { data: App
         </div>
 
         <h2 style={{ marginTop: 24 }}>Données</h2>
-        <p className="sub">Tout est enregistré dans ce navigateur. Exporte régulièrement une sauvegarde.</p>
+        <p className="sub">Tout est enregistré sur cet appareil, photos comprises. Exporte régulièrement une sauvegarde : c'est aussi le moyen de passer tes données sur un autre appareil.</p>
         <div className="toolbar">
-          <button className="btn" onClick={() => download(`sauvegarde-achat-revente-${stamp}.json`, JSON.stringify(data, null, 2), 'application/json')}><Download size={16} /> Sauvegarde JSON</button>
+          <button className="btn" onClick={async () => {
+            const photos = await exportPhotos(data.products.map((p) => p.photo))
+            download(`sauvegarde-achat-revente-${stamp}.json`, JSON.stringify({ ...data, photos }), 'application/json')
+          }}><Download size={16} /> Sauvegarde (avec photos)</button>
           <button className="btn" onClick={() => fileRef.current?.click()}><Upload size={16} /> Restaurer</button>
           <button className="btn" onClick={() => download(`articles-${stamp}.csv`, productsToCsv(data.products), 'text/csv;charset=utf-8')}><Download size={16} /> Export CSV (Excel)</button>
           <input ref={fileRef} type="file" accept="application/json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) importJson(f); e.target.value = '' }} />

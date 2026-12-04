@@ -361,3 +361,35 @@ button, a, select, label, .m-main { touch-action: manipulation; }
 .field > .input, .field > select, .field > textarea { width: 100%; }
 .main { min-width: 0; }
 @media (max-width: 760px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+/* ───────────── Photos ───────────── */
+.photo-picker { display: flex; gap: 16px; align-items: flex-start; margin-bottom: 18px; }
+.photo-frame {
+  flex: none; width: 160px; aspect-ratio: 1; border-radius: 14px; overflow: hidden; position: relative; padding: 0; cursor: pointer;
+  border: 1.5px dashed var(--axis); background: var(--surface-2); color: var(--text-2); display: grid; place-items: center;
+}
+.photo-frame:has(img) { border-style: solid; border-color: var(--border); }
+.photo-frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.photo-frame > span { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.photo-busy { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(0, 0, 0, 0.45); color: #fff; font-weight: 600; }
+.photo-actions { display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 0; }
+.photo-actions .btn { justify-content: flex-start; }
+.link-btn { background: none; border: 0; padding: 4px 0; color: var(--accent); text-align: left; cursor: pointer; font-size: 0.85rem; }
+.lightbox {
+  position: fixed; inset: 0; z-index: 100; background: rgba(0, 0, 0, 0.96); display: grid; place-items: center;
+  padding: calc(env(safe-area-inset-top) + 16px) 12px calc(env(safe-area-inset-bottom) + 16px); animation: fade-in 0.2s ease-out;
+}
+.lightbox img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 10px; }
+.lightbox-close {
+  position: absolute; top: calc(env(safe-area-inset-top) + 12px); right: 14px; width: 40px; height: 40px; border-radius: 50%;
+  border: 0; background: rgba(255, 255, 255, 0.18); color: #fff; display: grid; place-items: center; cursor: pointer;
+}
+.list-row .thumb { width: 44px; height: 44px; }
+@media (max-width: 760px) {
+  .photo-picker { flex-direction: column; align-items: stretch; }
+  .photo-frame { width: 100%; aspect-ratio: 4 / 3; }
+  .photo-actions { display: grid; grid-template-columns: 1fr 1fr; }
+  .photo-actions .btn { justify-content: center; }
+  .photo-actions .btn.danger, .photo-actions .link-btn, .photo-actions .input { grid-column: 1 / -1; }
+  .m-main .thumb { width: 54px; height: 54px; border-radius: 12px; }
+}

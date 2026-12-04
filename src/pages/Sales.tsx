@@ -4,6 +4,7 @@ import type { AppData, Product } from '../types'
 import { cost, daysToSell, PERIOD_LABELS, periodStart, profit, roi, type Period } from '../lib/calc'
 import { fmtDate, money, percent } from '../lib/format'
 import { Empty, Kpi, Seg } from '../components/ui'
+import { Thumb } from '../components/Photo'
 
 export function Sales({ data, onEdit }: { data: AppData; onEdit: (p: Product) => void }) {
   const [period, setPeriod] = useState<Period>('90')
@@ -36,6 +37,7 @@ export function Sales({ data, onEdit }: { data: AppData; onEdit: (p: Product) =>
             {sold.map((p) => (
               <div className="m-item" key={p.id}>
                 <button className="m-main" onClick={() => onEdit(p)}>
+                  <Thumb photo={p.photo} />
                   <div className="m-txt">
                     <div className="n">{p.name}</div>
                     <div className="m"><span>{[fmtDate(p.saleDate), p.salePlatform].filter(Boolean).join(' · ')}</span></div>
@@ -67,7 +69,7 @@ export function Sales({ data, onEdit }: { data: AppData; onEdit: (p: Product) =>
                 {sold.map((p) => (
                   <tr key={p.id} onClick={() => onEdit(p)} style={{ cursor: 'pointer' }}>
                     <td style={{ whiteSpace: 'nowrap' }}>{fmtDate(p.saleDate)}</td>
-                    <td><b>{p.name}</b><div className="muted" style={{ fontSize: '0.8rem' }}>{p.brand}</div></td>
+                    <td><div className="prod"><Thumb photo={p.photo} /><div><b>{p.name}</b><div className="muted" style={{ fontSize: '0.8rem' }}>{p.brand}</div></div></div></td>
                     <td>{p.salePlatform || '—'}</td>
                     <td className="num">{money(cost(p))}</td>
                     <td className="num">{money(p.salePrice)}</td>

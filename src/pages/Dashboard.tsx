@@ -5,6 +5,7 @@ import type { AppData, Product } from '../types'
 import { STATUS_LABELS, type Status } from '../types'
 import { ageDays, cost, groupBy, isUnsold, monthly, PERIOD_LABELS, periodStart, profit, summarize, type Period } from '../lib/calc'
 import { fmtDate, money, money0, monthLabel, percent, shortMoney } from '../lib/format'
+import { Thumb } from '../components/Photo'
 import { ChartTip, Empty, Kpi, Seg, STATUS_COLORS, StatusBadge, useIsMobile } from '../components/ui'
 
 const AXIS = { stroke: 'var(--axis)', tick: { fill: 'var(--text-2)', fontSize: 12 }, tickLine: false }
@@ -119,6 +120,7 @@ export function Dashboard({ data, onOpen }: { data: AppData; onOpen: (p: Product
             <div className="list">
               {topSales.map((p) => (
                 <div className="list-row" key={p.id} style={{ cursor: 'pointer' }} onClick={() => onOpen(p)}>
+                  <Thumb photo={p.photo} />
                   <div className="grow">
                     <div><b>{p.name}</b> <span className="muted">· {p.brand}</span></div>
                     <div className="muted" style={{ fontSize: '0.8rem' }}>
@@ -141,8 +143,9 @@ export function Dashboard({ data, onOpen }: { data: AppData; onOpen: (p: Product
             <div className="list">
               {dormant.slice(0, 6).map((p) => (
                 <div className="list-row" key={p.id} style={{ cursor: 'pointer' }} onClick={() => onOpen(p)}>
-                  <AlertTriangle size={16} color="var(--warn)" aria-label="Alerte" />
+                  <Thumb photo={p.photo} />
                   <div className="grow">
+                    <AlertTriangle size={13} color="var(--warn)" aria-label="Alerte" style={{ float: 'right', marginTop: 3 }} />
                     <div><b>{p.name}</b> <span className="muted">· {p.brand}</span></div>
                     <div className="muted" style={{ fontSize: '0.8rem' }}>
                       {ageDays(p)} jours · coût {money(cost(p))} · affiché {money(p.listPrice)}

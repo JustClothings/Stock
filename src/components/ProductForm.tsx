@@ -1,4 +1,8 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { Camera, ImagePlus, Trash2, X } from 'lucide-react'
+import { compressImage, savePhoto } from '../lib/photos'
+import { usePhotoSrc } from './Photo'
 import { CONDITIONS, STATUS_LABELS, type Product, type Settings, type Status } from '../types'
 import { platformFee } from '../lib/calc'
 import { money, percent, today, uid } from '../lib/format'
@@ -56,9 +60,10 @@ export function ProductForm({ initial, settings, onSave, onClose }: { initial: P
     >
       {p.origin === 'sheet' && (
         <p className="notice" style={{ marginTop: 0 }}>
-          Sac importé de Google Sheets : nom, prix d'achat et dates viennent de la feuille. Le statut et la vente modifiés ici sont conservés, sauf si tu changes ensuite le Statut, le Prix ou la Date de vente de ce sac dans la feuille.
+          Importé de Google Sheets · nom, prix d'achat et dates se modifient dans la feuille. Photo, statut et vente se modifient ici.
         </p>
       )}
+      <PhotoPicker photo={p.photo} onChange={(v) => set('photo', v)} />
       <div className="form-grid">
         <div className="section-title">Article</div>
         <Field label="Nom de l'article *" className="two">
@@ -83,9 +88,6 @@ export function ProductForm({ initial, settings, onSave, onClose }: { initial: P
           <select className="input" value={p.condition} onChange={(e) => set('condition', e.target.value)}>
             {CONDITIONS.map((c) => <option key={c}>{c}</option>)}
           </select>
-        </Field>
-        <Field label="Photo (URL)" className="two">
-          <input className="input" value={p.photo} onChange={(e) => set('photo', e.target.value)} placeholder="https://…" />
         </Field>
 
         <div className="section-title">Achat</div>
@@ -226,5 +228,63 @@ export function SellDialog({ product, settings, onSave, onClose }: { product: Pr
         </div>
       </div>
     </Modal>
+  )
+}
+
+function PhotoPicker({ photo, onChange }: { photo: string; onChange: (photo: string) => void }) {
+  const src = usePhotoSrc(photo)
+  const camRef = useRef<HTMLInputElement>(null)
+  const libRef = useRef<HTMLInputElement>(null)
+  const [busy, setBusy] = useState(false)
+  const [zoom, setZoom] = useState(false)
+  const [showUrl, setShowUrl] = useState(false)
+
+  const onFile = async (f?: File) => {
+    if (!f) return
+    setBusy(true)
+    try {
+      onChange(await savePhoto(await compressImage(f)))
+    } catch {
+      alert("Impossible de lire cette photo. Essaie avec une autre.")
+    } finally {
+      setBusy(false)
+    }
+  }
+  const input = (ref: React.RefObject<HTMLInputElement | null>, camera: boolean) => (
+    <input
+      ref={ref}
+      type="file"
+      accept="image/*"
+      {...(camera ? { capture: 'environment' as const } : {})}
+      hidden
+      onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = '' }}
+    />
+  )
+
+  return (
+    <div className="photo-picker">
+      <button type="button" className="photo-frame" onClick={() => (src ? setZoom(true) : libRef.current?.click())} aria-label={src ? 'Agrandir la photo' : 'Ajouter une photo'}>
+        {src ? <img src={src} alt="Photo de l'article" /> : <span><ImagePlus size={30} /><small>{busy ? 'Chargement…' : 'Ajouter une photo'}</small></span>}
+        {busy && src && <span className="photo-busy">Chargement…</span>}
+      </button>
+      <div className="photo-actions">
+        <button type="button" className="btn" onClick={() => camRef.current?.click()} disabled={busy}><Camera size={16} /> Prendre une photo</button>
+        <button type="button" className="btn" onClick={() => libRef.current?.click()} disabled={busy}><ImagePlus size={16} /> Photothèque</button>
+        {photo && <button type="button" className="btn danger" onClick={() => onChange('')}><Trash2 size={16} /> Retirer</button>}
+        {!showUrl && !/^https?:/.test(photo) && <button type="button" className="link-btn" onClick={() => setShowUrl(true)}>ou coller un lien</button>}
+        {(showUrl || /^https?:/.test(photo)) && (
+          <input className="input" placeholder="https://… (lien d'une image)" value={/^https?:/.test(photo) ? photo : ''} onChange={(e) => onChange(e.target.value)} />
+        )}
+        {input(camRef, true)}
+        {input(libRef, false)}
+      </div>
+      {zoom && src && createPortal(
+        <div className="lightbox" onClick={() => setZoom(false)} role="dialog" aria-label="Photo en grand">
+          <img src={src} alt="Photo de l'article" />
+          <button type="button" className="lightbox-close" aria-label="Fermer"><X size={22} /></button>
+        </div>,
+        document.body,
+      )}
+    </div>
   )
 }

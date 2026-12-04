@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { LayoutDashboard, Moon, Package, Plus, Receipt, RefreshCw, Settings as Cog, Sun, Wallet } from 'lucide-react'
 import { useStore } from './lib/store'
 import { useSheetSync } from './lib/useSheetSync'
+import { cleanupPhotos, releasePending } from './lib/photos'
 import type { Product } from './types'
 import { Dashboard } from './pages/Dashboard'
 import { Inventory } from './pages/Inventory'
@@ -63,6 +64,18 @@ export default function App() {
     document.addEventListener('visibilitychange', onVisible)
     return () => document.removeEventListener('visibilitychange', onVisible)
   }, [data.settings.sheetUrl, data.settings.lastSync, sheet])
+
+  // supprime les photos qui ne servent plus (article supprimé, photo remplacée…)
+  const photosUsed = data.products.map((p) => p.photo).join('|')
+  useEffect(() => {
+    const t = window.setTimeout(() => void cleanupPhotos(photosUsed.split('|')).catch(() => {}), 1500)
+    return () => window.clearTimeout(t)
+  }, [photosUsed])
+  const closeEditor = () => {
+    setEditing(null)
+    releasePending()
+    void cleanupPhotos(data.products.map((p) => p.photo)).catch(() => {})
+  }
 
   const manualSync = async () => {
     if (await sheet.sync()) notify('Synchronisé avec Google Sheets')
@@ -148,8 +161,8 @@ export default function App() {
           key={editing.id}
           initial={editing}
           settings={data.settings}
-          onClose={() => setEditing(null)}
-          onSave={(p) => { const isNew = !data.products.some((x) => x.id === p.id); store.upsertProduct(p); setEditing(null); notify(isNew ? 'Article ajouté' : 'Modifications enregistrées') }}
+          onClose={closeEditor}
+          onSave={(p) => { const isNew = !data.products.some((x) => x.id === p.id); store.upsertProduct(p); setEditing(null); releasePending(); notify(isNew ? 'Article ajouté' : 'Modifications enregistrées') }}
         />
       )}
       {selling && (

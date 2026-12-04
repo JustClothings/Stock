@@ -34,5 +34,5 @@ export function productsToCsv(products: Product[]) {
 
 export function isAppData(x: unknown): x is AppData {
   const d = x as AppData
-  return !!d && Array.isArray(d.products) && Array.isArray(d.expenses) && typeof d.settings === 'object'
+  return !!d && typeof d === 'object' && Array.isArray(d.products) && Array.isArray(d.expenses) && typeof d.settings === 'object'
 }
