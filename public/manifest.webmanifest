@@ -1,7 +1,7 @@
 {
   "name": "Achat-Revente · Dashboard & suivi produits",
   "short_name": "Achat-Revente",
-  "description": "Suivi du stock, des ventes, des marges et du ROI pour l'achat-revente.",
+  "description": "Suivi du stock, des ventes, des marges et du ROI pour l'achat-revente, avec détection et analyse IA d'annonces Vinted (Fast Buy).",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -9,7 +9,38 @@
   "theme_color": "#1b64be",
   "lang": "fr",
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "share_target": {
+    "action": "./",
+    "method": "GET",
+    "params": {
+      "title": "share_title",
+      "text": "share_text",
+      "url": "share_url"
+    }
+  },
+  "shortcuts": [
+    {
+      "name": "Fast Buy",
+      "short_name": "Fast Buy",
+      "url": "./#/fastbuy",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
   ]
 }

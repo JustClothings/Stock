@@ -1,5 +1,5 @@
 // Service worker : démarrage instantané et fonctionnement hors-ligne.
-const CACHE = 'achat-revente-v2'
+const CACHE = 'achat-revente-v3'
 
 self.addEventListener('install', () => self.skipWaiting())
 self.addEventListener('activate', (e) => {
@@ -34,6 +34,22 @@ self.addEventListener('fetch', (e) => {
         .then((res) => { if (res.ok) c.put(e.request, res.clone()); return res })
         .catch(() => hit || c.match('./index.html'))
       return hit || net
+    }),
+  )
+})
+
+// Clic sur une notification Fast Buy : ouvre (ou remet au premier plan) l'app sur le récapitulatif de l'annonce.
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close()
+  const target = new URL((e.notification.data && e.notification.data.url) || './', self.registration.scope)
+  e.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      const client = list.find((c) => c.url.startsWith(self.registration.scope))
+      if (client) {
+        client.postMessage({ type: 'fastbuy-open', hash: target.hash })
+        return client.focus()
+      }
+      return self.clients.openWindow(target.href)
     }),
   )
 })
