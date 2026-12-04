@@ -1,5 +1,5 @@
 // Service worker : démarrage instantané et fonctionnement hors-ligne.
-const CACHE = 'achat-revente-v3'
+const CACHE = 'achat-revente-v4'
 
 self.addEventListener('install', () => self.skipWaiting())
 self.addEventListener('activate', (e) => {
@@ -26,13 +26,29 @@ self.addEventListener('fetch', (e) => {
     return
   }
 
-  // page et icônes : réponse du cache tout de suite, mise à jour en arrière-plan
+  // page : réseau d'abord (toujours la dernière version), cache si hors-ligne ou réseau trop lent
+  if (e.request.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('.html')) {
+    e.respondWith(
+      caches.open(CACHE).then(async (c) => {
+        const net = fetch(e.request, { cache: 'no-store' }).then((res) => { if (res.ok) c.put(e.request, res.clone()); return res })
+        const slow = new Promise((r) => setTimeout(r, 3000)).then(() => c.match(e.request))
+        try {
+          return (await Promise.race([net, slow])) || (await net)
+        } catch {
+          return (await c.match(e.request)) || (await c.match('./index.html')) || Response.error()
+        }
+      }),
+    )
+    return
+  }
+
+  // icônes, manifeste… : cache tout de suite, mise à jour en arrière-plan
   e.respondWith(
     caches.open(CACHE).then(async (c) => {
       const hit = await c.match(e.request)
       const net = fetch(e.request)
         .then((res) => { if (res.ok) c.put(e.request, res.clone()); return res })
-        .catch(() => hit || c.match('./index.html'))
+        .catch(() => hit || Response.error())
       return hit || net
     }),
   )

@@ -6,7 +6,7 @@ import { ageDays, cost, expectedProfit, profit } from '../lib/calc'
 import { fmtDate, money, uid } from '../lib/format'
 import { download, productsToCsv } from '../lib/io'
 import { Empty, StatusBadge } from '../components/ui'
-import { Thumb } from '../components/Photo'
+import { QuickPhoto } from '../components/Photo'
 
 type SortKey = 'name' | 'purchaseDate' | 'cost' | 'listPrice' | 'profit' | 'age'
 type Filter = 'actifs' | Status | 'tous'
@@ -108,8 +108,8 @@ export function Inventory({ data, onNew, onEdit, onSell, onSave, onDelete }: {
               const showProfit = sold || p.listPrice > 0
               return (
                 <div className="m-item" key={p.id}>
+                  <QuickPhoto product={p} onSave={onSave} onOpen={() => onEdit(p)} />
                   <button className="m-main" onClick={() => onEdit(p)}>
-                    <Thumb photo={p.photo} />
                     <div className="m-txt">
                       <div className="n">{p.name}</div>
                       <div className="m">
@@ -155,9 +155,9 @@ export function Inventory({ data, onNew, onEdit, onSell, onSave, onDelete }: {
                   return (
                     <tr key={p.id}>
                       <td>
-                        <div className="prod" onClick={() => onEdit(p)} style={{ cursor: 'pointer' }}>
-                          <Thumb photo={p.photo} />
-                          <div>
+                        <div className="prod">
+                          <QuickPhoto product={p} onSave={onSave} onOpen={() => onEdit(p)} />
+                          <div onClick={() => onEdit(p)} style={{ cursor: 'pointer' }}>
                             <div className="n">{p.name}</div>
                             <div className="m">{[p.brand, p.size, p.sku].filter(Boolean).join(' · ')}</div>
                           </div>
