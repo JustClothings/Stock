@@ -491,3 +491,10 @@ button, a, select, label, .m-main { touch-action: manipulation; }
   .m-item > .quick-photo .thumb { width: 54px; height: 54px; border-radius: 12px; }
   .m-item > .quick-photo + .m-main { padding-left: 12px; }
 }
+
+/* ───────────── Commande en cours ───────────── */
+@media (max-width: 760px) {
+  .order-table { font-size: 0.82rem; }
+  .order-table th, .order-table td { padding-left: 4px; padding-right: 4px; }
+  .order-table .input { width: 64px !important; padding-left: 6px; padding-right: 6px; }
+}
