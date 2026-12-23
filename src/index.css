@@ -550,3 +550,10 @@ details summary { cursor: pointer; font-size: 0.88rem; color: var(--text-2); }
 .nh-buy-col .nh-h3 { display: flex; gap: 6px; align-items: center; margin-top: 4px; }
 .nh-tactics { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 0.9rem; }
 @media (max-width: 760px) { .nh-buy { grid-template-columns: 1fr; } .nh-buy-max { grid-row: auto; } .nh-app { padding-top: calc(env(safe-area-inset-top) + 12px); } }
+
+/* ───────────── Commande en cours ───────────── */
+@media (max-width: 760px) {
+  .order-table { font-size: 0.82rem; }
+  .order-table th, .order-table td { padding-left: 4px; padding-right: 4px; }
+  .order-table .input { width: 64px !important; padding-left: 6px; padding-right: 6px; }
+}
